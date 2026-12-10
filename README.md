@@ -21,7 +21,7 @@ Diagnose-, overvåkings- og forskningssystem for en Land Rover Discovery 4 (L319
   - TCP-emulator på Mac
   - kommersiell BLE-adapter (ELM327)
   - egen ESP32-gateway (DCX Link v1)
-- **ESP32-C6-gateway:** fastvare med listen-only CAN, policy i fastvaren, HMAC-autentisering og loggbuffer. Kjernen er testet på vertsmaskin. ESP-IDF-delen er ikke bygget ennå.
+- **ESP32-C6-gateway:** fastvare med listen-only CAN, policy i fastvaren, HMAC-autentisering og loggbuffer. Kjernen er testet på vertsmaskin. Hele fastvaren bygger med ESP-IDF v6.1.1 uten advarsler, men er ikke testet på maskinvare ennå.
 - **Forskningslab** (Python):
   - virtuell CAN-buss og simulerte ECU-er
   - gateway-emulator

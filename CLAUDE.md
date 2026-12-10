@@ -41,6 +41,7 @@ Run the `dcx-safety-review` skill on any change to policy, transport, gateway, f
 ```bash
 cd lab && python3 -m unittest discover -s tests
 make -C firmware/host-tests
+(. ~/esp/esp-idf/export.sh && cd firmware/dcx-gateway && idf.py build)   # ESP-IDF v6.1.1, esp32c6
 cd ios/Packages/DCXKit && swift test
 cd ios && xcodebuild -project DiscoveryControlX.xcodeproj -scheme DiscoveryControlX \
   -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath ../build/DerivedData build

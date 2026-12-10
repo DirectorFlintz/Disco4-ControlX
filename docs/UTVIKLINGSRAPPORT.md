@@ -13,7 +13,7 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 | Del | Status | Testet |
 |---|---|---|
 | iPhone-app (SwiftUI, iOS 18+) | Alle hovedvisninger virker mot innebygd simulator | Bygget i Xcode 27.2 og kjørt i iOS-simulatoren (iPhone 18 Pro). 50 enhetstester i DCXKit |
-| ESP32-C6-gateway (fastvare) | Portabel kjerne ferdig. ESP-IDF-delen er skrevet, men ikke kompilert | 211 sjekker i C-kjernen (clang, ASan, UBSan, `-Werror`) |
+| ESP32-C6-gateway (fastvare) | Hele fastvaren bygger med ESP-IDF v6.1.1 uten advarsler | 211 sjekker i C-kjernen (clang, ASan, UBSan, `-Werror`). Ikke testet på maskinvare |
 | Forskningslab (Python) | Virtuell buss, simulerte ECU-er, emulator, analyse, fuzzing og AI | 78 tester |
 
 **Ingen data er verifisert på bilen.** Alt som gjelder bilen spesifikt, er merket *Sannsynlig* eller *Hypotese* til eksperimentene EXP-001 og EXP-002 er gjennomført.
@@ -137,6 +137,7 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 | C-kjerne (ASan/UBSan) | 211 sjekker, 0 feil | `make -C firmware/host-tests` |
 | DCXKit | 50 tester OK (38 + 12) | `cd ios/Packages/DCXKit && swift test` |
 | iOS-app | BUILD SUCCEEDED | `xcodebuild … -scheme DiscoveryControlX` |
+| ESP32-C6-fastvare | Bygger med ESP-IDF v6.1.1, 0 advarsler med `-Wextra -Werror`. Bilbygg og benkbygg med deep sleep | `idf.py build` i `firmware/dcx-gateway` |
 | Manuell test i simulator | Oversikt, Live, Diagnose, Mekaniker og ECU-utforsker virker mot simulert bil | Skjermbilder i `docs/` |
 
 **Viktige sikkerhetstester:**
@@ -149,7 +150,7 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 - AI-svar som foreslår `31 01 FF 00` blir merket med L3.
 
 **Ikke testet:**
-- ESP-IDF-bygg og fastvare på maskinvare
+- fastvaren på maskinvare (flash, BLE, CAN, strøm)
 - BLE mot ekte gateway eller ELM327-adapter
 - TCP-emulatoren mot appen (koden finnes, men ikke kjørt i denne økten)
 - Claude API med ekte nøkkel (bare testet med falsk SDK)
@@ -167,7 +168,7 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 | Hvilke PID-er støtter 306DT-ECM-en, også DPF (7A/7B/7C/8B)? | DPF-overvåking | EXP-002 |
 | Hvilken modul kringkaster CCF? | Kun dokumentasjon nå | Passiv logg + GAP-dokumentasjon |
 | Bruker bilen smartlading? | Spenningsterskler for parkering | Logg spenning over flere turer |
-| Stemmer ESP-IDF-koden med v6.1 i detalj, særlig NimBLE- og ADC-kall? | Koden er ikke kompilert | Installer ESP-IDF og bygg |
+| Oppfører NimBLE, TWAI og ADC seg som forventet på ekte ESP32-C6? | Koden kompilerer, men er ikke kjørt | Flash et C6-kort og test på benk |
 | Hvilestrøm for gatewayen | Krav: ≤ 1 mA ved parkering | Mål på benk |
 
 ---
@@ -234,7 +235,7 @@ IIDTool er brukt som funksjonell inspirasjon. DCX kopierer ingen protokoll eller
 
 1. **Kjør EXP-002 med kommersiell adapter.** Les VIN, PID-støtte og feilkoder (bare L1). Oppdater `data/obd_pids.json`.
 2. **Kjør EXP-001 med CANable eller adapter i monitor-modus.** Dette avklarer om OBD-kontakten gir rå trafikk.
-3. **Installer ESP-IDF v6.1 og bygg fastvaren.** Rett API-avvik. Kjør vertstestene igjen.
+3. **Flash fastvaren på et ESP32-C6-kort.** Test oppstart, BLE-sammenkobling og autentisering fra appen. ESP-IDF v6.1.1 er installert, og fastvaren bygger.
 4. **Sett opp gatewayen på benk** mot CANable og simulator. Mål listen-only, autentisering og hvilestrøm. Lag slcan-broen mellom `dcxlab` og CANable.
 5. **Verifiser diagnose-ID-er** med 22 F1xx. Flytt hver ID fra *Sannsynlig* til *Verifisert* i ECU-matrisen bare med lagret logg.
 6. **Produsentdata (L2):** Finn DID-er for DPF-sot og luftfjæringshøyde ved å logge IIDTool passivt, hvis du har tilgang til IIDTool.

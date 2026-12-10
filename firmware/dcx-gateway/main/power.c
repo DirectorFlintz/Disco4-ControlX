@@ -88,17 +88,21 @@ power_state_t power_tick(uint32_t ms_since_last_can_frame, bool client_connected
     uint16_t sample = read_battery_mv();
     s_battery_mv = s_battery_mv == 0 ? sample : (uint16_t)((3u * s_battery_mv + sample) / 4u);
     bool bus_quiet = ms_since_last_can_frame >= (uint32_t)CONFIG_DCX_BUS_QUIET_S * 1000u;
+    /* Below 6 V the divider is missing or the ADC failed: never park or sleep on voltage alone then. */
+    bool valid = s_battery_mv >= 6000;
 
-    if (s_battery_mv >= CONFIG_DCX_WAKE_MV || !bus_quiet || client_connected) {
+    if ((valid && s_battery_mv >= CONFIG_DCX_WAKE_MV) || !bus_quiet || client_connected) {
         s_low_for_s = 0;
         s_state = POWER_ACTIVE;
         return s_state;
     }
-    if (s_battery_mv < CONFIG_DCX_PARK_MV) s_low_for_s++;
-    if (s_battery_mv < CONFIG_DCX_DEEP_PARK_MV && bus_quiet) {
+    if (!valid || s_battery_mv < CONFIG_DCX_PARK_MV) s_low_for_s++;
+    if (s_low_for_s < (uint32_t)CONFIG_DCX_PARK_DELAY_S) return s_state;
+
+    if (valid && s_battery_mv < CONFIG_DCX_DEEP_PARK_MV) {
         s_state = POWER_DEEP_PARK;
         enter_deep_sleep();
-    } else if (s_low_for_s >= (uint32_t)CONFIG_DCX_PARK_DELAY_S && bus_quiet) {
+    } else {
         s_state = POWER_PARKED;
     }
     return s_state;

@@ -25,6 +25,7 @@ Other suites:
 
 ```bash
 make -C firmware/host-tests                  # C core: CRC, framing, policy, ISO-TP, gateway (ASan/UBSan)
+(. ~/esp/esp-idf/export.sh && cd firmware/dcx-gateway && idf.py build)   # ESP-IDF v6.1.1, esp32c6
 cd ios/Packages/DCXKit && swift test         # Swift core and transport
 ```
 

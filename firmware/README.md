@@ -7,7 +7,7 @@ Fastvaren gjør ESP32-C6 til en BLE-gateway mellom iPhone-appen og bilens CAN-bu
 | Del | Status |
 |---|---|
 | `components/dcx_core` (protokoll, policy, ISO-TP, gateway-tilstandsmaskin, SHA-256/HMAC) | Implementert. Testet på vertsmaskin med clang, ASan og UBSan (211 sjekker). |
-| `main/` (TWAI, NimBLE, strøm, nøkler) | Skrevet mot ESP-IDF v6.1-API-et. **Ikke kompilert her**, fordi ESP-IDF ikke er installert. Må bygges og testes på benk. |
+| `main/` (TWAI, NimBLE, strøm, nøkler) | Bygger med ESP-IDF v6.1.1 for esp32c6, uten advarsler med `-Wall -Wextra -Werror -Wshadow`. Bilbygg og benkbygg (med deep sleep) er kompilert. **Ikke testet på maskinvare ennå.** |
 | Maskinvare | Se `hardware/README.md`. Kretsen er ikke laget. |
 
 ## Sikkerhet i fastvaren
@@ -44,13 +44,22 @@ cd lab && python3 -m dcxlab vectors
 
 ## Bygg for ESP32-C6
 
-Krever ESP-IDF v6.1.x. Installasjonen er ikke gjort på denne maskinen.
+Krever ESP-IDF v6.1.x. Testet med v6.1.1, installert i `~/esp/esp-idf`.
+
+Størrelse (bilbygg): app ca. 680 kB (22 % av app-partisjonen på 3 MB), statisk DIRAM ca. 216 kB (49 %).
 
 ```bash
 cd firmware/dcx-gateway
 idf.py set-target esp32c6
 idf.py menuconfig   # DCX gateway: pinner, spenningsdeler, terskler
 idf.py build flash monitor
+```
+
+Benkbygg (bare isolert benk, aldri i bil):
+
+```bash
+idf.py -B build-bench -D SDKCONFIG=build-bench/sdkconfig \
+  -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.bench" build
 ```
 
 ## Nøkkel (PSK)
@@ -69,7 +78,7 @@ Skriptet skriver ut kommandoene som lager og flasher partisjonen `dcxkeys`. Legg
 
 ## Gjenstår før bruk i bil
 
-1. Bygg og flash med ESP-IDF v6.1, og rett eventuelle API-avvik.
+1. Flash et ESP32-C6-kort og test oppstart, BLE-annonsering, sammenkobling og autentisering fra appen.
 2. Test på benk mot CANable og simulator (slcan-bro må lages), og deretter mot en ekte modul på benk.
 3. Mål hvilestrøm (mål ≤ 1 mA), vekking og spenningsterskler.
 4. Slå på flash-kryptering og Secure Boot v2.

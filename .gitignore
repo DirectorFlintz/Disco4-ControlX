@@ -22,3 +22,4 @@ firmware/tools/out/
 lab/experiments/*.local.json
 # Real vehicle captures (may contain VIN)
 lab/captures/
+firmware/dcx-gateway/build-*/
