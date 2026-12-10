@@ -89,10 +89,11 @@ public struct ECUMatrix: Codable, Sendable {
 
 public struct VehicleFeature: Codable, Sendable, Identifiable, Hashable {
     public enum Category: String, Codable, Sendable {
-        case read, service, routine, configWrite = "config_write", security, flash
+        case read, control, service, routine, configWrite = "config_write", security, flash
         public var label: String {
             switch self {
             case .read: "Lesing"
+            case .control: "Styring (policy v2)"
             case .service: "Service"
             case .routine: "Rutine"
             case .configWrite: "Konfigurasjon"

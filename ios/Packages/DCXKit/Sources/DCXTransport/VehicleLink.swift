@@ -66,6 +66,13 @@ public extension VehicleLink {
     var policyTarget: DiagnosticPolicy.Target { kind.policyTarget }
 }
 
+/// A link that can put policy-v2 control frames on the bus. Only the simulator conforms today. The DCX gateway
+/// gets CONTROL_REQUEST (0x60) once the first control is recorded and verified on the car; ELM327 never will.
+/// Callers must pass `ControlPolicy.evaluate` first; this protocol does not check anything itself.
+public protocol ControlSending: AnyObject {
+    func sendControl(_ frames: [CANFrame]) async throws
+}
+
 /// In-process link to `VehicleSimulator`. No radio, no gateway protocol.
 @Observable
 public final class SimulatedLink: @MainActor VehicleLink {
@@ -144,6 +151,17 @@ public final class SimulatedLink: @MainActor VehicleLink {
                 guard let self else { return }
                 self.tick(seconds: min(elapsed, 0.5))
             }
+        }
+    }
+}
+
+extension SimulatedLink: ControlSending {
+    /// Puts synthetic switch frames on the simulated bus. The simulated car applies its own interlocks.
+    public func sendControl(_ frames: [CANFrame]) async throws {
+        guard state.isReady else { throw DiagnosticError.notConnected }
+        for frame in frames {
+            simulator.receive(frame)
+            try await Task.sleep(for: .milliseconds(20))
         }
     }
 }

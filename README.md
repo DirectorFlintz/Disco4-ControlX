@@ -8,6 +8,7 @@ Diagnose-, overvåkings- og forskningssystem for en Land Rover Discovery 4 (L319
 
 - **iPhone-app** (SwiftUI) med disse visningene:
   - oversikt
+  - status og styring (dører, vinduer, lys, luftfjæring, bremser, varmer)
   - live data med grafer
   - feilkoder per modul
   - ECU-utforsker
@@ -25,10 +26,10 @@ Diagnose-, overvåkings- og forskningssystem for en Land Rover Discovery 4 (L319
 - **Forskningslab** (Python):
   - virtuell CAN-buss og simulerte ECU-er
   - gateway-emulator
-  - analyse av CAN-logger
+  - analyse av CAN-logger og signalsøk med markører
   - fuzzing av egne parsere
   - kunnskapsbase og AI-mekaniker
-- **Forskningsdatabase:** 39 moduler, 24 funksjoner etter mønster fra IIDTool og SDD, PID-er og feilkoder. Hver oppføring har kilde og verifiseringsnivå.
+- **Forskningsdatabase:** 39 moduler, 29 funksjoner etter mønster fra IIDTool og SDD, PID-er og feilkoder. Hver oppføring har kilde og verifiseringsnivå.
 
 ## Kom i gang
 
@@ -44,6 +45,7 @@ Les [docs/sikkerhetspolicy.md](docs/sikkerhetspolicy.md) før appen eller gatewa
 
 - Mot bilen er bare standard OBD-lesing og verifisert produsentlesing tillatt.
 - Skriving, sikkerhetstilgang, rutiner, sletting av feilkoder og programmering er blokkert i alle tre implementasjonene: app, gateway og lab.
+- Styring av komfortfunksjoner (policy v2) sender bare bilens egne bryter-meldinger, og bare når meldingen er tatt opp fra din bil og verifisert. I dag virker styring bare mot simulatoren.
 
 ## Dokumenter
 

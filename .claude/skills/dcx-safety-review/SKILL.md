@@ -14,6 +14,15 @@ Read `docs/sikkerhetspolicy.md` first. Then check the diff against each item and
 - The three implementations must agree: `spec/test-vectors/policy_v1.json` passes in Python, C and Swift.
 - Bench and simulator targets are never the default and are visibly marked.
 
+## 1b. Controls (policy v2)
+
+- Controls only send recorded driver-request frames from `data/control_catalog.json` through `ControlPolicy.evaluate` / `control_policy.evaluate_control`. No UDS 2E/2F, no OBD 08, nothing in 0x700–0x7FF.
+- No control gets a `vehicle_frame` or `vehicle_verified` status without a logged experiment with before/after capture and readback.
+- Preconditions on the vehicle trust only `verified` signals. Simulated values never count for the vehicle.
+- Refused list stays: holding EAS height above the car's speed limits, direct actuator I/O, free writes/CCF, locks/keys/immobiliser, airbags/brakes/steering.
+- `spec/test-vectors/control_policy_v2.json` passes in Python and Swift.
+- The app never sends raw bytes for a control to the gateway, only a catalog key (planned CONTROL_REQUEST).
+
 ## 2. Gateway and firmware
 
 - CAN controllers start listen-only. Only an authenticated client in DIAG_READ switches HS-CAN to normal mode, and disconnect returns to PASSIVE.

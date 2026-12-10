@@ -1,0 +1,25 @@
+{
+  "id": "EXP-003",
+  "question": "Hvilke CAN-biter viser dører, vinduer, lys, girvelger, parkeringsbrems og luftfjæringshøyde på min D4 2016?",
+  "hypothesis": "Statusene kringkastes periodisk på HS- eller MS-CAN. Hver bryterhandling endrer én eller noen få biter i en fast ID. Kandidater fra docs/research/03 er hypoteser til de er bekreftet her.",
+  "environment": "vehicle-passive",
+  "procedure": [
+    "Forutsetning: EXP-001 er gjort, og opptak fra OBD gir rå trafikk.",
+    "Gatewayen i PASSIVE (listen-only). Ingen sending.",
+    "Åpne Status og styring → «Finn signal» for ett signal om gangen.",
+    "Gjør handlingen med bilens egen bryter 4–6 ganger, og trykk «Marker» rett etter hver gang. Veksle mellom av og på.",
+    "Lagre økten under CAN-forskning og eksporter candump.",
+    "Gjenta med et nytt opptak en annen dag. Signalet regnes som funnet bare hvis begge opptakene gir samme ID, byte og bit.",
+    "Før funnet inn i data/signal_catalog.json (vehicle-profil) med kilde og nivå «verified»."
+  ],
+  "expected": "For hvert signal: ID, byte, bit, verdier og periode, bekreftet i to uavhengige opptak.",
+  "safety_level": "L0",
+  "status": "planned",
+  "observations": [],
+  "conclusion": "",
+  "sources": [
+    "docs/research/03-signaler-og-styring.md",
+    "lab/dcxlab/discover.py"
+  ],
+  "created": "2026-12-10"
+}

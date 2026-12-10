@@ -10,6 +10,9 @@ steder, uavhengig av hverandre:
 
 Alle tre testes mot de samme testvektorene (`spec/test-vectors/policy_v1.json`).
 
+Styring av komfortfunksjoner følger en egen, strengere policy (v2, se under). Den endrer ikke
+noe i reglene for diagnoseforespørsler.
+
 ## Operasjonsnivåer
 
 | Nivå | Navn | Hva | Mot bil i fase 1 |
@@ -57,6 +60,57 @@ inkludert fuzzing. `Target.vehicle` bruker tabellen over. Gatewayen vet ikke sel
 i en bil, så den håndhever alltid bil-policyen. Testbenk-firmware bygges med eget flagg
 (`CONFIG_DCX_BENCH_BUILD`) og nekter å starte hvis den ser trafikk som ligner en bil
 (mer enn 20 ulike CAN-ID-er i løpet av 2 s).
+
+## Policy v2: styring av komfortfunksjoner
+
+Eieren ønsker å styre luftfjæringshøyde, vinduer, lys og motorvarmer fra appen. Policy v2 tillater
+dette bare på én måte: **DCX sender den samme meldingen som bilens egen bryter sender**, og bilens
+egne sperrer bestemmer resten. DCX styrer aldri motorer, ventiler eller moduler direkte.
+
+Kode: `lab/dcxlab/control_policy.py` (referanse), `DCXCore/Policy/ControlPolicy.swift`.
+Katalog: `data/control_catalog.json`. Testvektorer: `spec/test-vectors/control_policy_v2.json`.
+Gatewayen har ikke styring ennå. `CONTROL_REQUEST` (0x60) er planlagt i DCX Link og bygges først
+når den første meldingen er tatt opp og verifisert.
+
+En styremelding sendes bare når **alle** disse er oppfylt:
+
+1. Funksjonen står i katalogen og ikke i listen over avviste funksjoner.
+2. Metoden er `driver_request`: en bryter-melding tatt opp fra denne bilen.
+3. Status er høy nok. Mot bilen kreves `vehicle_verified`, mot benk `bench_verified`.
+   Simulatoren godtar alle funksjoner som har en simulatormelding.
+4. Meldingen er en vanlig 11-bit dataramme utenfor diagnoseområdet `0x700`–`0x7FF`, maks 8 byte,
+   1–10 repetisjoner med minst 20 ms mellomrom.
+5. Alle forutsetninger er oppfylt, målt med signaler som er verifisert på bilen. Typiske
+   forutsetninger: bilen står stille, girvelger i P, parkeringsbrems på. Ukjente eller
+   uverifiserte signaler teller som «ikke oppfylt».
+6. Du har bekreftet handlingen i appen, og samme funksjon ble ikke sendt de siste 2 sekundene.
+
+Status for en styrefunksjon går i denne rekkefølgen:
+`research` → `unrecorded` → `recorded` → `bench_verified` → `vehicle_verified`.
+Å flytte en funksjon til `vehicle_verified` krever et loggført eksperiment med opptak før og etter,
+og en tilbakelesing som viser at bilen gjorde det den skulle.
+
+### Avvist i policy v2
+
+| Funksjon | Hvorfor |
+|---|---|
+| Holde bilen hevet eller senket over bilens fartsgrenser | Bilen endrer høyde med fart for stabilitet. Å overstyre det øker faren for velt. |
+| Direkte styring av motorer og ventiler (UDS `2F`, OBD `08`) | Går utenom bilens egne sperrer, for eksempel klemsikring på vinduer. |
+| Fri endring av verdier i moduler (UDS `2E`, CCF) | Krever SecurityAccess, kan gjøre moduler ubrukelige og slå av sikkerhetssystemer. Bruk IIDTool. |
+| Låser, nøkler og startsperre | Tilgangsbeskyttelse skal ikke omgås. |
+| Kollisjonsputer, bremser og styring | Sikkerhetskritiske systemer. |
+
+### Særregler
+
+- **Automatisk tilgangshøyde** er av som standard. Den utløses én gang hver gang DCX ser bilen gå fra
+  kjøring til parkert (fart 0, P og parkeringsbrems), målt med verifiserte signaler. Slår du den på mens
+  bilen allerede står parkert, skjer ingenting før neste parkering. Manglende signaler teller ikke som kjøring. På bilen skal logikken ligge i gatewayen,
+  fordi iOS ikke kjører apper pålitelig i bakgrunnen.
+- **Motorvarmer** krever at du bekrefter at bilen står ute (kullos). Stopp skal alltid være tillatt
+  når metoden er på plass.
+- **Sette bilen i vater**: ingen kjent fabrikkfunksjon. Ingen implementasjon før metoden er
+  dokumentert, og bare når bilen står stille.
+- **Signalverdier fra simulatoren** merkes «Simulert» og brukes aldri som forutsetning mot bilen.
 
 ## AI-modellen
 

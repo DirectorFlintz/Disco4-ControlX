@@ -61,12 +61,23 @@ final class AppModel {
     private(set) var capturing = false
     private(set) var exchanges: [DiagnosticExchange] = []
 
+    // Status (policy v2 signal catalog) and controls
+    let signals = SignalCatalog.bundled
+    let controls = ControlCatalog.bundled
+    private(set) var status = StatusTracker(profile: .simulator)
+    private(set) var markers: [Double] = []
+    private(set) var controlLog: [ControlLogEntry] = []
+    private(set) var sendingControl: String?
+    @ObservationIgnored private var lastSent: [String: Double] = [:]
+    var autoAccess = AutoAccess(enabled: false)
+
     static let maxFrames = 30_000
     static let maxSamples = 150
 
     init() {
         kind = LinkKind(rawValue: UserDefaults.standard.string(forKey: Keys.kind) ?? "") ?? .simulator
         tcpHost = UserDefaults.standard.string(forKey: Keys.host) ?? "127.0.0.1"
+        status = StatusTracker(profile: signalProfile)
     }
 
     var linkState: LinkState { link?.state ?? .disconnected }
@@ -122,6 +133,9 @@ final class AppModel {
         samples = [:]
         supportedPIDs = nil
         labValues = [:]
+        status = StatusTracker(profile: signalProfile)
+        markers = []
+        autoAccess.enabled = false
         if reconnect { connect() }
     }
 
@@ -331,6 +345,10 @@ final class AppModel {
     private func appendFrames(_ batch: [CANFrame]) {
         frames.append(contentsOf: batch)
         if frames.count > Self.maxFrames { frames.removeFirst(frames.count - Self.maxFrames) }
+        status.feed(batch)
+        if let target = link?.policyTarget, autoAccess.update(target: target, state: status.readings) {
+            Task { await sendControl("eas_access", confirmed: true, origin: "automatikk") }
+        }
     }
 
     func startCapture() async {
@@ -352,7 +370,69 @@ final class AppModel {
         try? await link?.setMode(.idle)
     }
 
-    func clearFrames() { frames.removeAll() }
+    func clearFrames() {
+        frames.removeAll()
+        markers.removeAll()
+    }
+
+    // MARK: Status and controls (policy v2)
+
+    /// Simulator frames are decoded with the synthetic layouts; every real link uses the vehicle profile,
+    /// which stays empty until a signal is found and verified on the car.
+    var signalProfile: SignalProfile { kind == .simulator ? .simulator : .vehicle }
+
+    /// Marks "I did something now" on the capture clock, for `SignalDiscovery`.
+    func addMarker() {
+        guard let time = frames.last?.timestamp else { return }
+        markers.append(time)
+    }
+
+    func clearMarkers() { markers.removeAll() }
+
+    var signalCandidates: [SignalCandidate] { SignalDiscovery.candidates(frames, markers: markers) }
+
+    func controlDecision(_ id: String, confirmations: Set<String> = []) -> ControlDecision {
+        guard let link else { return ControlDecision(allowed: false, reason: "ikke tilkoblet") }
+        let decision = ControlPolicy.evaluate(id, target: link.policyTarget, state: status.readings, confirmed: true,
+                                              confirmations: confirmations, now: Self.clock, lastSent: lastSent,
+                                              catalog: controls)
+        guard decision.allowed else { return decision }
+        return link is any ControlSending ? decision
+            : ControlDecision(allowed: false, reason: "tilkoblingen kan ikke sende styring ennå")
+    }
+
+    /// Sends a control only after `ControlPolicy` allows it, then logs the result and the readback signal.
+    func sendControl(_ id: String, confirmed: Bool, confirmations: Set<String> = [], origin: String = "deg") async {
+        guard let link, sendingControl == nil else { return }
+        let now = Self.clock
+        let decision = ControlPolicy.evaluate(id, target: link.policyTarget, state: status.readings, confirmed: confirmed,
+                                              confirmations: confirmations, now: now, lastSent: lastSent, catalog: controls)
+        let control = controls[id]
+        let frame = link.policyTarget == .simulator ? control?.simulatorFrame : control?.vehicleFrame
+        guard decision.allowed, let control, let frame, let sender = link as? any ControlSending else {
+            let reason = decision.allowed ? "tilkoblingen kan ikke sende styring ennå" : decision.reason
+            log(id, origin: origin, outcome: "Avvist: \(reason)" + decision.failed.map { " – \($0)" }.joined())
+            return
+        }
+        sendingControl = id
+        defer { sendingControl = nil }
+        lastSent[id] = now
+        let before = status.readings[control.readback].map { signals[control.readback]?.label($0.value) ?? "" }
+        do {
+            try await sender.sendControl(frame.frames())
+            log(id, origin: origin, outcome: "Sendt. \(signals[control.readback]?.name ?? control.readback) før: \(before ?? "ukjent")")
+            logger.notice("control \(id, privacy: .public) sent by \(origin, privacy: .public)")
+        } catch {
+            log(id, origin: origin, outcome: "Feilet: \(error.localizedDescription)")
+        }
+    }
+
+    private func log(_ id: String, origin: String, outcome: String) {
+        controlLog.append(ControlLogEntry(date: .now, control: controls[id]?.name ?? id, origin: origin, outcome: outcome))
+        if controlLog.count > 200 { controlLog.removeFirst(controlLog.count - 200) }
+    }
+
+    private static var clock: Double { ProcessInfo.processInfo.systemUptime }
 
     // MARK: Log and reports
 
@@ -407,4 +487,12 @@ final class AppModel {
         out += "---\nLaget med Discovery Control X. Kun lesende diagnostikk. Ingen verdier er verifisert på bilen med mindre det står eksplisitt.\n"
         return out
     }
+}
+
+struct ControlLogEntry: Identifiable, Hashable {
+    let id = UUID()
+    let date: Date
+    let control: String
+    let origin: String
+    let outcome: String
 }

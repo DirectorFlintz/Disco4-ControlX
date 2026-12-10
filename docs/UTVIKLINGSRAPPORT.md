@@ -12,11 +12,13 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 
 | Del | Status | Testet |
 |---|---|---|
-| iPhone-app (SwiftUI, iOS 18+) | Alle hovedvisninger virker mot innebygd simulator | Bygget i Xcode 27.2 og kjørt i iOS-simulatoren (iPhone 18 Pro). 50 enhetstester i DCXKit |
+| iPhone-app (SwiftUI, iOS 18+) | Alle hovedvisninger virker mot innebygd simulator, også status og styring | Bygget i Xcode 27.2 og kjørt i iOS-simulatoren (iPhone 18 Pro). 62 enhetstester i DCXKit |
 | ESP32-C6-gateway (fastvare) | Hele fastvaren bygger med ESP-IDF v6.1.1 uten advarsler | 211 sjekker i C-kjernen (clang, ASan, UBSan, `-Werror`). Ikke testet på maskinvare |
-| Forskningslab (Python) | Virtuell buss, simulerte ECU-er, emulator, analyse, fuzzing og AI | 78 tester |
+| Forskningslab (Python) | Virtuell buss, simulerte ECU-er, emulator, analyse, signalsøk, fuzzing og AI | 91 tester |
 
 **Ingen data er verifisert på bilen.** Alt som gjelder bilen spesifikt, er merket *Sannsynlig* eller *Hypotese* til eksperimentene EXP-001 og EXP-002 er gjennomført.
+
+**Styring (policy v2)** av luftfjæring, vinduer, lys og motorvarmer virker mot simulatoren. Mot bilen er alt sperret til hver bryter-melding er tatt opp og verifisert (EXP-003 til EXP-005).
 
 ![Oversikt i simulator](skjermbilde-oversikt.png)
 
@@ -119,7 +121,18 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
   - valgfri Claude-forklaring (`claude-opus-5-5`)
 - Hver byte-sekvens i et AI-svar sjekkes mot bilpolicyen og merkes hvis den er blokkert. Ingen kode sender AI-tekst til bilen. En test sjekker at AI-pakken ikke importerer transport.
 
-### 3.5 Prosjekt-skills (`.claude/skills/`)
+### 3.5 Status og styring (policy v2)
+
+- `data/signal_catalog.json`: 33 signaler i 8 systemer (drivlinje, elektrisk, bremser, dører, vinduer, lys, luftfjæring, klima og varmer). Hvert signal har en simulatorprofil (syntetisk) og en bilprofil som er tom til signalet er verifisert.
+- `data/control_catalog.json`: 10 styrefunksjoner og 5 avviste funksjoner. Ingen har melding for bilen ennå.
+- Policy v2 i Python (`control_policy.py`) og Swift (`ControlPolicy.swift`), med felles testvektorer.
+- Signalsøk med markører (`discover.py`, `SignalDiscovery.swift`, kommando `dcxlab discover`).
+- Simulatoren kringkaster statusrammer direkte fra katalogen, og reagerer på syntetiske bryter-meldinger med egne fartsgrenser.
+- Appen: «Status og styring» (fra Oversikt og Mer) og «Finn signal». Automatisk tilgangshøyde kan slås på mot simulatoren. Den utløses bare når bilen settes i park, ikke når den slås på mens bilen allerede står parkert.
+
+![Status og styring i simulator](skjermbilde-status.png)
+
+### 3.6 Prosjekt-skills (`.claude/skills/`)
 
 | Skill | Bruk |
 |---|---|
@@ -133,12 +146,12 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 
 | Suite | Resultat | Kommando |
 |---|---|---|
-| Python-lab | 78 tester OK | `cd lab && python3 -m unittest discover -s tests` |
+| Python-lab | 91 tester OK | `cd lab && python3 -m unittest discover -s tests` |
 | C-kjerne (ASan/UBSan) | 211 sjekker, 0 feil | `make -C firmware/host-tests` |
-| DCXKit | 50 tester OK (38 + 12) | `cd ios/Packages/DCXKit && swift test` |
+| DCXKit | 62 tester OK (50 + 12) | `cd ios/Packages/DCXKit && swift test` |
 | iOS-app | BUILD SUCCEEDED | `xcodebuild … -scheme DiscoveryControlX` |
 | ESP32-C6-fastvare | Bygger med ESP-IDF v6.1.1, 0 advarsler med `-Wextra -Werror`. Bilbygg og benkbygg med deep sleep | `idf.py build` i `firmware/dcx-gateway` |
-| Manuell test i simulator | Oversikt, Live, Diagnose, Mekaniker og ECU-utforsker virker mot simulert bil | Skjermbilder i `docs/` |
+| Manuell test i simulator | Oversikt, Live, Diagnose, Mekaniker, ECU-utforsker og Status og styring virker mot simulert bil. Innvendig lys ble slått på fra appen og lest tilbake. Automatisk tilgangshøyde utløste én gang da simulatorbilen parkerte etter kjøring | Skjermbilder i `docs/` |
 
 **Viktige sikkerhetstester:**
 - Policyvektorene er like i alle tre språk.
@@ -148,6 +161,8 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 - Feil nøkkel og gjentatt AUTH blir avvist.
 - Gatewayen faller tilbake til PASSIVE ved frakobling.
 - AI-svar som foreslår `31 01 FF 00` blir merket med L3.
+- Policy v2-vektorene er like i Python og Swift. Ingen styrefunksjon slipper gjennom mot bilen uten verifisert opptak og verifiserte signaler. Diagnose-ID-er (0x700–0x7FF) kan aldri sendes som styring.
+- Simulert bil nekter tilgangshøyde i fart, slik som den ekte.
 
 **Ikke testet:**
 - fastvaren på maskinvare (flash, BLE, CAN, strøm)
@@ -170,6 +185,9 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 | Bruker bilen smartlading? | Spenningsterskler for parkering | Logg spenning over flere turer |
 | Oppfører NimBLE, TWAI og ADC seg som forventet på ekte ESP32-C6? | Koden kompilerer, men er ikke kjørt | Flash et C6-kort og test på benk |
 | Hvilestrøm for gatewayen | Krav: ≤ 1 mA ved parkering | Mål på benk |
+| Hvilke biter viser dører, vinduer, lys, gir, parkeringsbrems og luftfjæring? | Statusskjermen og forutsetningene for styring | EXP-003 med «Finn signal» |
+| Sender høydebryteren og nøkkelens vindusfunksjon en melding på bussen? | Avgjør om policy v2-styring er mulig for disse | EXP-004 og EXP-005 |
+| Har bilen en vatermodus eller automatisk tilgangshøyde fra fabrikk? | Avgjør om DCX trenger egen logikk | `docs/research/03-signaler-og-styring.md` |
 
 ---
 
@@ -204,6 +222,9 @@ Eksperimentene ligger i `lab/experiments/`. De følger arbeidsflyten spørsmål 
 |---|---|---|---|
 | EXP-001 | vehicle-passive | L0 | Hvilke CAN-ID-er går på HS-CAN, med hvilken periode? |
 | EXP-002 | vehicle-read | L1 | Hvilke mode 01-PID-er støtter ECM, og hvilke moduler svarer på 0x7DF? |
+| EXP-003 | vehicle-passive | L0 | Hvilke biter viser dører, vinduer, lys, gir, parkeringsbrems og luftfjæringshøyde? |
+| EXP-004 | vehicle-passive | L0 | Hvilken melding sender høydebryteren for luftfjæringen? |
+| EXP-005 | vehicle-passive | L0 | Hvilke meldinger gir global vindusåpning/-lukking og innvendig lys? |
 
 I labben (allerede gjort):
 - fuzzing av egne parsere (DCX Link, ISO-TP, OBD/UDS-dekoding) og av simulatoren
@@ -222,7 +243,8 @@ IIDTool er brukt som funksjonell inspirasjon. DCX kopierer ingen protokoll eller
 | Feilkoder alle systemer | Implementert. Lesing fra alle moduler som svarer. Sletting er blokkert |
 | Live data | Implementert for standard PID-er. Produsentdata er under forskning (L2-lesing) |
 | ECU-info | Implementert (22 F1xx) bare på verifiserte adresser |
-| EAS-høyde, kalibrering og servicemodus | Bare dokumentasjon (L3/L4) |
+| EAS-høyde, kalibrering og servicemodus | Bare dokumentasjon (L3/L4). Høydevalg som bilens egen bryter (hev, senk, tilgang) planlegges med policy v2 |
+| Status for dører, vinduer, lys og luftfjæring | Skjerm og signalsøk implementert. Bilsignalene må finnes med EXP-003 |
 | EPB-service, servicereset, batteribytte | Bare dokumentasjon (L3) |
 | CCF-redigering | Bare dokumentasjon (L4). Skal ikke skrives |
 | ECU-flash, nøkler | Aldri |
@@ -235,12 +257,14 @@ IIDTool er brukt som funksjonell inspirasjon. DCX kopierer ingen protokoll eller
 
 1. **Kjør EXP-002 med kommersiell adapter.** Les VIN, PID-støtte og feilkoder (bare L1). Oppdater `data/obd_pids.json`.
 2. **Kjør EXP-001 med CANable eller adapter i monitor-modus.** Dette avklarer om OBD-kontakten gir rå trafikk.
-3. **Flash fastvaren på et ESP32-C6-kort.** Test oppstart, BLE-sammenkobling og autentisering fra appen. ESP-IDF v6.1.1 er installert, og fastvaren bygger.
-4. **Sett opp gatewayen på benk** mot CANable og simulator. Mål listen-only, autentisering og hvilestrøm. Lag slcan-broen mellom `dcxlab` og CANable.
-5. **Verifiser diagnose-ID-er** med 22 F1xx. Flytt hver ID fra *Sannsynlig* til *Verifisert* i ECU-matrisen bare med lagret logg.
-6. **Produsentdata (L2):** Finn DID-er for DPF-sot og luftfjæringshøyde ved å logge IIDTool passivt, hvis du har tilgang til IIDTool.
-7. **Prototype av kretskort (rev A)** etter benkmålinger.
-8. **TestFlight-bygg** når BLE er verifisert mot ekte maskinvare.
+3. **Kjør EXP-003 med gatewayen** når den er testet på benk. Finn statussignalene med «Finn signal» og bekreft dem i et nytt opptak.
+4. **Flash fastvaren på et ESP32-C6-kort.** Test oppstart, BLE-sammenkobling og autentisering fra appen. ESP-IDF v6.1.1 er installert, og fastvaren bygger.
+5. **Sett opp gatewayen på benk** mot CANable og simulator. Mål listen-only, autentisering og hvilestrøm. Lag slcan-broen mellom `dcxlab` og CANable.
+6. **Verifiser diagnose-ID-er** med 22 F1xx. Flytt hver ID fra *Sannsynlig* til *Verifisert* i ECU-matrisen bare med lagret logg.
+7. **Produsentdata (L2):** Finn DID-er for DPF-sot og luftfjæringshøyde ved å logge IIDTool passivt, hvis du har tilgang til IIDTool.
+8. **Ta opp bryter-meldinger (EXP-004, EXP-005)** og bygg `CONTROL_REQUEST` i gatewayen. Test sending på benk før noe sendes til bilen.
+9. **Prototype av kretskort (rev A)** etter benkmålinger.
+10. **TestFlight-bygg** når BLE er verifisert mot ekte maskinvare.
 
 ---
 

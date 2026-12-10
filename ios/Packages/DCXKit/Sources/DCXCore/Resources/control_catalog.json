@@ -1,0 +1,257 @@
+{
+  "schema": "dcx.controls.v1",
+  "note": "Styrefunksjoner etter policy v2: DCX sender bare bilens egne bryter-meldinger, tatt opp fra denne bilen og verifisert. Ingen funksjon er tilgjengelig mot bilen før status er 'vehicle_verified'.",
+  "statuses": {
+    "research": "Metode ikke avklart",
+    "unrecorded": "Meldingen er ikke tatt opp fra bilen",
+    "recorded": "Tatt opp fra bilen, ikke verifisert",
+    "bench_verified": "Verifisert på benk",
+    "vehicle_verified": "Verifisert på bilen"
+  },
+  "preconditions": {
+    "speed_zero": "Bilen står stille",
+    "gear_park": "Girvelger i P",
+    "epb_applied": "Parkeringsbrems på",
+    "ignition_on": "Tenning på",
+    "engine_running": "Motoren går",
+    "outdoors_confirmed": "Du bekrefter at bilen står ute (kullos)"
+  },
+  "controls": [
+    {
+      "id": "eas_raise",
+      "system": "suspension",
+      "name_no": "Hev ett trinn",
+      "kind": "action",
+      "method": "driver_request",
+      "preconditions": [
+        "speed_zero"
+      ],
+      "readback": "eas_height_mode",
+      "status": "unrecorded",
+      "vehicle_frame": null,
+      "simulator_frame": {
+        "bus": "HS",
+        "can_id": "0x3F0",
+        "data": "01",
+        "repeat": 1,
+        "interval_ms": 50
+      },
+      "risk": "Bilens egne fartsgrenser for høydemodus gjelder.",
+      "notes": "Tas opp fra midtkonsollens høydebryter (EXP-004)."
+    },
+    {
+      "id": "eas_lower",
+      "system": "suspension",
+      "name_no": "Senk ett trinn",
+      "kind": "action",
+      "method": "driver_request",
+      "preconditions": [
+        "speed_zero"
+      ],
+      "readback": "eas_height_mode",
+      "status": "unrecorded",
+      "vehicle_frame": null,
+      "simulator_frame": {
+        "bus": "HS",
+        "can_id": "0x3F0",
+        "data": "02",
+        "repeat": 1,
+        "interval_ms": 50
+      },
+      "risk": "Sjekk at ingen er under eller inntil bilen.",
+      "notes": "Tas opp fra midtkonsollens høydebryter (EXP-004)."
+    },
+    {
+      "id": "eas_access",
+      "system": "suspension",
+      "name_no": "Tilgangshøyde",
+      "kind": "action",
+      "method": "driver_request",
+      "preconditions": [
+        "speed_zero"
+      ],
+      "readback": "eas_height_mode",
+      "status": "unrecorded",
+      "vehicle_frame": null,
+      "simulator_frame": {
+        "bus": "HS",
+        "can_id": "0x3F0",
+        "data": "03",
+        "repeat": 1,
+        "interval_ms": 50
+      },
+      "risk": "Sjekk at ingen er under eller inntil bilen.",
+      "notes": "Tas opp fra midtkonsollens høydebryter (EXP-004)."
+    },
+    {
+      "id": "eas_auto_access_on_park",
+      "system": "suspension",
+      "name_no": "Automatisk tilgangshøyde i P med parkeringsbrems",
+      "kind": "automation",
+      "method": "automation",
+      "preconditions": [
+        "speed_zero",
+        "gear_park",
+        "epb_applied"
+      ],
+      "readback": "eas_height_mode",
+      "status": "unrecorded",
+      "vehicle_frame": null,
+      "simulator_frame": null,
+      "risk": "Bilen senker seg uten at du trykker. Må kunne slås av. Utløses bare én gang hver gang bilen settes i park, og ikke når den slås på mens bilen står parkert.",
+      "notes": "Kjører i gatewayen (iOS kan ikke gjøre dette pålitelig i bakgrunnen). Bruker eas_access.",
+      "action": "eas_access",
+      "default_enabled": false
+    },
+    {
+      "id": "eas_level",
+      "system": "suspension",
+      "name_no": "Sett bilen i vater",
+      "kind": "action",
+      "method": "service_mode",
+      "preconditions": [
+        "speed_zero"
+      ],
+      "readback": "eas_height_fl",
+      "status": "research",
+      "vehicle_frame": null,
+      "simulator_frame": null,
+      "risk": "Krever styring per hjørne. Bare stillestående. Metode ikke avklart.",
+      "notes": "Bilen har så vidt kjent ingen vatermodus. Undersøkes; ingen implementasjon før metoden er dokumentert."
+    },
+    {
+      "id": "windows_global_open",
+      "system": "windows",
+      "name_no": "Åpne alle vinduer",
+      "kind": "action",
+      "method": "driver_request",
+      "preconditions": [
+        "speed_zero"
+      ],
+      "readback": "window_fl",
+      "status": "unrecorded",
+      "vehicle_frame": null,
+      "simulator_frame": {
+        "bus": "HS",
+        "can_id": "0x3F1",
+        "data": "01",
+        "repeat": 1,
+        "interval_ms": 50
+      },
+      "risk": "Bruker bilens egen globale åpning.",
+      "notes": "Tas opp fra nøkkelens globale åpning hvis bilen har den (EXP-005)."
+    },
+    {
+      "id": "windows_global_close",
+      "system": "windows",
+      "name_no": "Lukk alle vinduer",
+      "kind": "action",
+      "method": "driver_request",
+      "preconditions": [
+        "speed_zero"
+      ],
+      "readback": "window_fl",
+      "status": "unrecorded",
+      "vehicle_frame": null,
+      "simulator_frame": {
+        "bus": "HS",
+        "can_id": "0x3F1",
+        "data": "02",
+        "repeat": 1,
+        "interval_ms": 50
+      },
+      "risk": "Bilens klemsikring må være aktiv. Direkte motorstyring brukes aldri.",
+      "notes": "Tas opp fra nøkkelens globale lukking (EXP-005)."
+    },
+    {
+      "id": "interior_light_toggle",
+      "system": "lights",
+      "name_no": "Innvendig lys av/på",
+      "kind": "action",
+      "method": "driver_request",
+      "preconditions": [],
+      "readback": "interior_light",
+      "status": "unrecorded",
+      "vehicle_frame": null,
+      "simulator_frame": {
+        "bus": "HS",
+        "can_id": "0x3F2",
+        "data": "01",
+        "repeat": 1,
+        "interval_ms": 50
+      },
+      "risk": "Lav risiko.",
+      "notes": "Tas opp fra takkonsollens bryter (EXP-005)."
+    },
+    {
+      "id": "ffbh_start",
+      "system": "climate",
+      "name_no": "Start motorvarmer",
+      "kind": "action",
+      "method": "research",
+      "preconditions": [
+        "speed_zero",
+        "outdoors_confirmed"
+      ],
+      "readback": "ffbh_state",
+      "status": "research",
+      "vehicle_frame": null,
+      "simulator_frame": {
+        "bus": "HS",
+        "can_id": "0x3F3",
+        "data": "01",
+        "repeat": 1,
+        "interval_ms": 50
+      },
+      "risk": "Brenner diesel: aldri i lukket rom (kullos).",
+      "notes": "Metode ikke avklart: fabrikktimer via CCF, ettermontert fjernstart eller W-Bus direkte (docs/research/03)."
+    },
+    {
+      "id": "ffbh_stop",
+      "system": "climate",
+      "name_no": "Stopp motorvarmer",
+      "kind": "action",
+      "method": "research",
+      "preconditions": [],
+      "readback": "ffbh_state",
+      "status": "research",
+      "vehicle_frame": null,
+      "simulator_frame": {
+        "bus": "HS",
+        "can_id": "0x3F3",
+        "data": "02",
+        "repeat": 1,
+        "interval_ms": 50
+      },
+      "risk": "Stopp skal alltid være tillatt når metoden er på plass.",
+      "notes": "Se ffbh_start."
+    }
+  ],
+  "refused": [
+    {
+      "id": "eas_hold_at_speed",
+      "name_no": "Holde bilen hevet eller senket over bilens fartsgrenser",
+      "reason": "Bilen endrer høyde med fart for stabilitet. Å overstyre det øker faren for velt."
+    },
+    {
+      "id": "direct_actuator_io",
+      "name_no": "Direkte styring av motorer og ventiler (UDS 0x2F)",
+      "reason": "Går utenom bilens egne sperrer, for eksempel klemsikring på vinduer."
+    },
+    {
+      "id": "free_write",
+      "name_no": "Fri endring av verdier i moduler (UDS 0x2E, CCF)",
+      "reason": "Krever SecurityAccess, kan gjøre moduler ubrukelige og slå av sikkerhetssystemer. Bruk IIDTool."
+    },
+    {
+      "id": "access_and_immobiliser",
+      "name_no": "Låser, nøkler og startsperre",
+      "reason": "Tilgangsbeskyttelse skal ikke omgås."
+    },
+    {
+      "id": "safety_systems",
+      "name_no": "Kollisjonsputer, bremser og styring",
+      "reason": "Sikkerhetskritiske systemer."
+    }
+  ]
+}

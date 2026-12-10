@@ -12,11 +12,12 @@ struct DashboardView: View {
                 VStack(spacing: 16) {
                     vehicleCard
                     if model.kind == .simulator { simulatorBanner }
+                    statusLink
                     metrics
                     faultCard
                     mechanicCard
                     if let status = model.link?.gatewayStatus { gatewayCard(status) }
-                    Text("DCX leser bare data. Skriving, koding og sikkerhetsfunksjoner er sperret mot bilen.")
+                    Text("DCX leser bare data fra bilen. Styring av komfortfunksjoner er sperret til bryter-meldingen er tatt opp og verifisert på din bil. Skriving, koding og sikkerhetsfunksjoner er alltid sperret.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -29,6 +30,25 @@ struct DashboardView: View {
                 ToolbarItem(placement: .topBarTrailing) { StatusPill(state: model.linkState) }
             }
         }
+    }
+
+    private var statusLink: some View {
+        NavigationLink { VehicleStatusView() } label: {
+            Card {
+                HStack(spacing: 12) {
+                    Image(systemName: "car.side.lock.open").font(.title2).foregroundStyle(Theme.accent)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Status og styring").font(.headline)
+                        Text("Dører, vinduer, lys, luftfjæring, bremser og varmer")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").foregroundStyle(.tertiary).accessibilityHidden(true)
+                }
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     private var vehicleCard: some View {

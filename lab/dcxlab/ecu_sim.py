@@ -43,14 +43,65 @@ class VehicleState:
     ride_height_mm: dict = field(default_factory=lambda: {"FL": 0.0, "FR": 0.0, "RL": 0.0, "RR": 0.0})
     gear: int = 0
     trans_oil_c: float = 15.0
+    # Body state (synthetic). Selector: 0 P, 1 R, 2 N, 3 D. EPB: 0 released, 1 applied.
+    selector: int = 0
+    epb: int = 1
+    ignition: int = 2
+    doors: dict = field(default_factory=lambda: {k: 0 for k in ("door_fl", "door_fr", "door_rl", "door_rr", "tailgate", "bonnet")})
+    windows: dict = field(default_factory=lambda: {k: 0.0 for k in ("window_fl", "window_fr", "window_rl", "window_rr")})
+    window_target: float | None = None
+    lights: dict = field(default_factory=lambda: {k: 0 for k in ("side_lights", "headlights_dipped", "headlights_main", "fog_front",
+                                                                  "fog_rear", "indicator_left", "indicator_right", "interior_light")})
+    eas_mode: int = 0  # 0 normal, 1 access, 2 off-road, 3 extended
+    ffbh: int = 0
     seed: int = 4
 
     def __post_init__(self) -> None:
         self._rng = random.Random(self.seed)
 
+    EAS_TARGET_MM = {0: 0.0, 1: -50.0, 2: 40.0, 3: 55.0}
+
+    def step_body(self, dt: float) -> None:
+        # The simulated air suspension leaves raised modes by itself above its speed limits.
+        if self.eas_mode == 2 and self.speed_kmh > 50 or self.eas_mode == 3 and self.speed_kmh > 30:
+            self.eas_mode = 0
+        if self.eas_mode == 1 and self.speed_kmh > 8:
+            self.eas_mode = 0
+        target = self.EAS_TARGET_MM[self.eas_mode]
+        for k, h in self.ride_height_mm.items():
+            step = 25.0 * dt
+            self.ride_height_mm[k] = h + max(-step, min(step, target - h))
+        if self.window_target is not None:
+            done = True
+            for k, w in self.windows.items():
+                step = 20.0 * dt
+                nxt = w + max(-step, min(step, self.window_target - w))
+                self.windows[k] = nxt
+                done &= abs(nxt - self.window_target) < 0.5
+            if done:
+                self.window_target = None
+
+    @property
+    def eas_moving(self) -> int:
+        target = self.EAS_TARGET_MM[self.eas_mode]
+        return int(any(abs(h - target) > 1.0 for h in self.ride_height_mm.values()))
+
+    def signal_values(self) -> dict[str, float]:
+        """Values for every simulator-profile signal in data/signal_catalog.json."""
+        v = {"gear_position": self.selector, "epb_state": self.epb, "ignition_state": self.ignition,
+             "eas_height_mode": self.eas_mode, "eas_moving": self.eas_moving, "ambient_temp": self.ambient_c,
+             "ffbh_state": self.ffbh}
+        v.update(self.doors)
+        v.update({k: round(x) for k, x in self.windows.items()})
+        v.update(self.lights)
+        for corner in ("FL", "FR", "RL", "RR"):
+            v[f"eas_height_{corner.lower()}"] = round(self.ride_height_mm[corner])
+        return v
+
     def step(self, dt: float) -> None:
         self.t += dt
         if not self.engine_running:
+            self.step_body(dt)
             self.rpm = 0.0
             self.battery_v = max(11.8, self.battery_v - dt * 0.0005)
             return
@@ -67,6 +118,10 @@ class VehicleState:
         self.speed_kmh += (target_speed - self.speed_kmh) * min(1.0, dt * 0.8)
         self.pedal_pct = max(0.0, min(100.0, (target_speed - self.speed_kmh) * 6 + target_speed * 0.25))
         self.gear = 0 if self.speed_kmh < 3 else min(8, 1 + int(self.speed_kmh / 14))
+        parked = phase < 15  # synthetic: parked with EPB for the first 15 s of every cycle
+        self.selector, self.epb = (0, 1) if parked else (3, 0)
+        self.lights["headlights_dipped"] = 0 if parked else 1
+        self.step_body(dt)
         ratio = [0, 4.7, 3.1, 2.1, 1.67, 1.29, 1.0, 0.84, 0.67][self.gear]
         target_rpm = 750 if self.gear == 0 else max(750.0, self.speed_kmh * ratio * 23)
         self.rpm += (target_rpm - self.rpm) * min(1.0, dt * 3)
@@ -318,10 +373,15 @@ class BroadcastGenerator:
     name: str = "broadcast"
     _next: dict = field(default_factory=dict)
     counters: dict = field(default_factory=dict)
-    schedule: dict = field(default_factory=lambda: {0x0A0: 0.010, 0x0B4: 0.020, 0x1C2: 0.100, 0x3E8: 1.000})
+    schedule: dict = field(default_factory=lambda: {0x0A0: 0.010, 0x0B4: 0.020, 0x1C2: 0.100, 0x3E8: 1.000,
+                                                    0x2A0: 0.100, 0x2B0: 0.200, 0x2C0: 0.100, 0x2D0: 0.100, 0x2E0: 1.000})
+
+    # Synthetic switch-request frames the simulated car obeys (see data/control_catalog.json simulator_frame).
+    SWITCH_IDS = (0x3F0, 0x3F1, 0x3F2, 0x3F3)
 
     def on_frame(self, frame, bus) -> None:
-        pass
+        if frame.can_id in self.SWITCH_IDS and frame.data:
+            apply_switch(self.state, frame.can_id, frame.data[0])
 
     def tick(self, now: float, bus) -> None:
         for cid, period in self.schedule.items():
@@ -331,6 +391,8 @@ class BroadcastGenerator:
 
     def payload(self, cid: int) -> bytes:
         s = self.state
+        if cid in CATALOG_IDS:
+            return catalog_payload(cid, s)
         c = self.counters[cid] = (self.counters.get(cid, -1) + 1) & 0x0F
         if cid == 0x0A0:  # bytes 0-1: rpm*4 big-endian, byte 7 low nibble: rolling counter
             raw = int(s.rpm * 4) & 0xFFFF
@@ -349,6 +411,41 @@ class BroadcastGenerator:
                 x ^= b
             body = body[:7] + bytes([((x & 0x0F) << 4) | (body[7] & 0x0F)])
         return body
+
+
+CATALOG_IDS = (0x2A0, 0x2B0, 0x2C0, 0x2D0, 0x2E0)
+CATALOG_LENGTHS = {0x2A0: 4, 0x2B0: 4, 0x2C0: 2, 0x2D0: 6, 0x2E0: 2}
+
+
+def catalog_payload(cid: int, state: VehicleState) -> bytes:
+    """Encodes body frames straight from the signal catalog's simulator layouts, so the catalog and the
+    simulator cannot drift apart."""
+    from .signals import catalog
+
+    values = state.signal_values()
+    data = bytearray(CATALOG_LENGTHS[cid])
+    for sig in catalog().values():
+        lay = sig.layout("simulator")
+        if lay and lay.can_id == cid and sig.id in values:
+            lay.encode_into(data, values[sig.id])
+    return bytes(data)
+
+
+def apply_switch(state: VehicleState, cid: int, cmd: int) -> None:
+    """Simulated car reacting to a switch request, with its own interlocks (speed limits)."""
+    if cid == 0x3F0:
+        if cmd == 1 and state.speed_kmh < 50:
+            state.eas_mode = {1: 0, 0: 2, 2: 3}.get(state.eas_mode, state.eas_mode)
+        elif cmd == 2:
+            state.eas_mode = {3: 2, 2: 0, 0: 1 if state.speed_kmh < 8 else 0}.get(state.eas_mode, state.eas_mode)
+        elif cmd == 3 and state.speed_kmh < 8:
+            state.eas_mode = 1
+    elif cid == 0x3F1 and cmd in (1, 2):
+        state.window_target = 100.0 if cmd == 1 else 0.0
+    elif cid == 0x3F2 and cmd == 1:
+        state.lights["interior_light"] ^= 1
+    elif cid == 0x3F3:
+        state.ffbh = 2 if cmd == 1 else 0 if cmd == 2 else state.ffbh
 
 
 @dataclass

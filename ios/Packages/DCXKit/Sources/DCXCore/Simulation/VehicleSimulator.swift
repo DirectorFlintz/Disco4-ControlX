@@ -27,7 +27,23 @@ public struct SimulatedVehicleState: Sendable {
     public var rideHeightMm: [Double] = [0, 0, 0, 0]  // FL FR RL RR, relative to nominal
     public var gear = 0
     public var transOilC: Double = 15
+    // Body state (synthetic). Selector: 0 P, 1 R, 2 N, 3 D. EPB: 0 released, 1 applied.
+    public var selector = 0
+    public var epb = 1
+    public var ignition = 2
+    public var doors: [String: Int] = Dictionary(uniqueKeysWithValues: Self.doorKeys.map { ($0, 0) })
+    public var windows: [String: Double] = Dictionary(uniqueKeysWithValues: Self.windowKeys.map { ($0, 0) })
+    public var windowTarget: Double?
+    public var lights: [String: Int] = Dictionary(uniqueKeysWithValues: Self.lightKeys.map { ($0, 0) })
+    public var easMode = 0  // 0 normal, 1 access, 2 off-road, 3 extended
+    public var ffbh = 0
     private var rng = SplitMix64(seed: 4)
+
+    public static let doorKeys = ["door_fl", "door_fr", "door_rl", "door_rr", "tailgate", "bonnet"]
+    public static let windowKeys = ["window_fl", "window_fr", "window_rl", "window_rr"]
+    public static let lightKeys = ["side_lights", "headlights_dipped", "headlights_main", "fog_front", "fog_rear",
+                                   "indicator_left", "indicator_right", "interior_light"]
+    static let easTargetMm: [Int: Double] = [0: 0, 1: -50, 2: 40, 3: 55]
 
     public init() {}
 
@@ -35,6 +51,7 @@ public struct SimulatedVehicleState: Sendable {
         guard dt > 0 else { return }
         t += dt
         guard engineRunning else {
+            stepBody(dt)
             rpm = 0
             batteryV = max(11.8, batteryV - dt * 0.0005)
             return
@@ -49,6 +66,10 @@ public struct SimulatedVehicleState: Sendable {
         speedKmh += (targetSpeed - speedKmh) * min(1, dt * 0.8)
         pedalPct = max(0, min(100, (targetSpeed - speedKmh) * 6 + targetSpeed * 0.25))
         gear = speedKmh < 3 ? 0 : min(8, 1 + Int(speedKmh / 14))
+        let parked = phase < 15  // synthetic: parked with EPB for the first 15 s of every cycle
+        (selector, epb) = parked ? (0, 1) : (3, 0)
+        lights["headlights_dipped"] = parked ? 0 : 1
+        stepBody(dt)
         let ratios = [0, 4.7, 3.1, 2.1, 1.67, 1.29, 1.0, 0.84, 0.67]
         let targetRPM = gear == 0 ? 750 : max(750, speedKmh * ratios[gear] * 23)
         rpm += (targetRPM - rpm) * min(1, dt * 3) + rng.uniform(-6, 6)
@@ -64,6 +85,71 @@ public struct SimulatedVehicleState: Sendable {
         batteryV = 14.1 + rng.uniform(-0.05, 0.05)
         fuelPct = max(0, fuelPct - fuelRateLh * dt / 3600 / 82 * 100)
         sootLoadPct = min(100, sootLoadPct + dt * 0.0005)
+    }
+}
+
+extension SimulatedVehicleState {
+    /// The simulated air suspension leaves raised modes by itself above its speed limits, like the real car.
+    mutating func stepBody(_ dt: Double) {
+        if easMode == 2 && speedKmh > 50 || easMode == 3 && speedKmh > 30 || easMode == 1 && speedKmh > 8 {
+            easMode = 0
+        }
+        let target = Self.easTargetMm[easMode] ?? 0
+        let step = 25 * dt
+        rideHeightMm = rideHeightMm.map { $0 + max(-step, min(step, target - $0)) }
+        if let windowTarget {
+            var done = true
+            for key in Self.windowKeys {
+                let w = windows[key] ?? 0
+                let next = w + max(-20 * dt, min(20 * dt, windowTarget - w))
+                windows[key] = next
+                done = done && abs(next - windowTarget) < 0.5
+            }
+            if done { self.windowTarget = nil }
+        }
+    }
+
+    public var easMoving: Int {
+        let target = Self.easTargetMm[easMode] ?? 0
+        return rideHeightMm.contains { abs($0 - target) > 1 } ? 1 : 0
+    }
+
+    /// Values for every simulator-profile signal in `data/signal_catalog.json`.
+    public func signalValues() -> [String: Double] {
+        var v: [String: Double] = [
+            "gear_position": Double(selector), "epb_state": Double(epb), "ignition_state": Double(ignition),
+            "eas_height_mode": Double(easMode), "eas_moving": Double(easMoving), "ambient_temp": ambientC,
+            "ffbh_state": Double(ffbh), "vehicle_speed": speedKmh, "engine_rpm": rpm, "battery_voltage": batteryV,
+            "coolant_temp": coolantC,
+        ]
+        doors.forEach { v[$0.key] = Double($0.value) }
+        windows.forEach { v[$0.key] = $0.value.rounded(.toNearestOrEven) }
+        lights.forEach { v[$0.key] = Double($0.value) }
+        for (i, corner) in ["fl", "fr", "rl", "rr"].enumerated() { v["eas_height_\(corner)"] = rideHeightMm[i].rounded(.toNearestOrEven) }
+        return v
+    }
+
+    /// Simulated car reacting to a switch request, with its own interlocks (speed limits).
+    /// Mirrors `apply_switch` in `lab/dcxlab/ecu_sim.py`.
+    public mutating func applySwitch(id: UInt32, command: UInt8) {
+        switch (id, command) {
+        case (0x3F0, 1) where speedKmh < 50:
+            easMode = [1: 0, 0: 2, 2: 3][easMode] ?? easMode
+        case (0x3F0, 2):
+            easMode = [3: 2, 2: 0, 0: speedKmh < 8 ? 1 : 0][easMode] ?? easMode
+        case (0x3F0, 3) where speedKmh < 8:
+            easMode = 1
+        case (0x3F1, 1), (0x3F1, 2):
+            windowTarget = command == 1 ? 100 : 0
+        case (0x3F2, 1):
+            lights["interior_light", default: 0] ^= 1
+        case (0x3F3, 1):
+            ffbh = 2
+        case (0x3F3, 2):
+            ffbh = 0
+        default:
+            break
+        }
     }
 }
 
@@ -104,7 +190,15 @@ public final class VehicleSimulator {
     private let catalog = PIDCatalog.standard
     private var broadcastNext: [UInt32: Double] = [:]
     private var counters: [UInt32: UInt8] = [:]
-    public static let broadcastSchedule: [(id: UInt32, period: Double)] = [(0x0A0, 0.010), (0x0B4, 0.020), (0x1C2, 0.100), (0x3E8, 1.0)]
+    public static let broadcastSchedule: [(id: UInt32, period: Double)] = [
+        (0x0A0, 0.010), (0x0B4, 0.020), (0x1C2, 0.100), (0x3E8, 1.0),
+        (0x2A0, 0.100), (0x2B0, 0.200), (0x2C0, 0.100), (0x2D0, 0.100), (0x2E0, 1.0),
+    ]
+    /// Body frames encoded straight from the signal catalog's simulator layouts (lengths in bytes).
+    static let catalogFrames: [UInt32: Int] = [0x2A0: 4, 0x2B0: 4, 0x2C0: 2, 0x2D0: 6, 0x2E0: 2]
+    /// Synthetic switch-request IDs the simulated car obeys (control_catalog.json `simulator_frame`).
+    public static let switchIDs: Set<UInt32> = [0x3F0, 0x3F1, 0x3F2, 0x3F3]
+    private let signalCatalog = SignalCatalog.bundled
 
     public init(withFaults: Bool = true) {
         let ascii: (String, Int?) -> [UInt8] = { text, width in
@@ -148,6 +242,15 @@ public final class VehicleSimulator {
     }
 
     public func advance(by dt: Double) { state.step(dt) }
+
+    /// A frame put on the simulated bus. Only the synthetic switch requests have an effect.
+    public func receive(_ frame: CANFrame) {
+        guard Self.switchIDs.contains(frame.id), let command = frame.data.first else { return }
+        state.applySwitch(id: frame.id, command: command)
+    }
+
+    /// Test and UI hook: change body state directly (open a door, switch a light).
+    public func mutateState(_ change: (inout SimulatedVehicleState) -> Void) { change(&state) }
 
     public func setEngineRunning(_ running: Bool) { state.engineRunning = running }
 
@@ -295,6 +398,15 @@ public final class VehicleSimulator {
     }
 
     private func broadcastPayload(_ id: UInt32) -> [UInt8] {
+        if let length = Self.catalogFrames[id] {
+            let values = state.signalValues()
+            var data = [UInt8](repeating: 0, count: length)
+            for signal in signalCatalog.signals {
+                guard let layout = signal.simulator, layout.canID == id, let value = values[signal.id] else { continue }
+                layout.encode(value, into: &data)
+            }
+            return data
+        }
         let s = state
         let c = (counters[id].map { $0 &+ 1 } ?? 0) & 0x0F
         counters[id] = c

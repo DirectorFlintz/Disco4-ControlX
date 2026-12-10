@@ -7,6 +7,7 @@ struct MoreView: View {
         NavigationStack {
             List {
                 Section("Kjøretøy") {
+                    NavigationLink { VehicleStatusView() } label: { Label("Status og styring", systemImage: "car.side.lock.open") }
                     NavigationLink { ECUExplorerView() } label: { Label("ECU-utforsker", systemImage: "cpu") }
                     NavigationLink { FeatureMatrixView() } label: { Label("Funksjonsmatrise", systemImage: "square.grid.3x3") }
                     NavigationLink { ConfigurationDocsView() } label: { Label("Konfigurasjon (CCF)", systemImage: "doc.richtext") }
@@ -163,7 +164,7 @@ struct FeatureMatrixView: View {
     @Environment(AppModel.self) private var model
 
     private var groups: [(category: VehicleFeature.Category, features: [VehicleFeature])] {
-        let order: [VehicleFeature.Category] = [.read, .service, .routine, .configWrite, .flash, .security]
+        let order: [VehicleFeature.Category] = [.read, .control, .service, .routine, .configWrite, .flash, .security]
         return order.compactMap { category in
             let features = model.knowledge.features.features.filter { $0.category == category }
             return features.isEmpty ? nil : (category, features)

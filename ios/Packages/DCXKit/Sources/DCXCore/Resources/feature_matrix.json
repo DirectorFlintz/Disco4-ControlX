@@ -568,6 +568,126 @@
    "notes": ""
   },
   {
+   "id": "body-status",
+   "function": "Status for dører, vinduer, lys, luftfjæring, parkeringsbrems og gir",
+   "ecu": "BCM/CJB, RLM, EPB, TCM (kringkasting)",
+   "category": "read",
+   "purpose": "Se tilstanden til bilens funksjoner uten å spørre modulene",
+   "documented_support": [
+    "SDD (live data)",
+    "IIDTool (live data)"
+   ],
+   "dcx_support": "research",
+   "policy_level": "L0",
+   "safe_read": true,
+   "prerequisites": [
+    "DCX-gateway i listen-only"
+   ],
+   "risk": "Ingen kjent risiko (passiv lytting)",
+   "recovery": "Ikke relevant",
+   "verification": "hypothesis",
+   "sources": [
+    "docs/research/03-signaler-og-styring.md"
+   ],
+   "notes": "Simulatorprofil er implementert. Bilprofilen er tom til hvert signal er funnet med markører og bekreftet med et nytt opptak (EXP-003)."
+  },
+  {
+   "id": "comfort-control",
+   "function": "Styring via bilens egne bryter-meldinger (luftfjæringshøyde, vinduer, innvendig lys)",
+   "ecu": "RLM, BCM/CJB, dørmoduler",
+   "category": "control",
+   "purpose": "Gjøre det samme som bilens egne brytere, fra appen",
+   "documented_support": [
+    "Bilens egne brytere",
+    "Nøkkelens globale åpning/lukking"
+   ],
+   "dcx_support": "research",
+   "policy_level": "V2",
+   "safe_read": false,
+   "prerequisites": [
+    "Bilen står stille",
+    "Bryter-meldingen er tatt opp fra denne bilen og verifisert",
+    "Din bekreftelse i appen"
+   ],
+   "risk": "Bilen beveger seg eller vinduer lukkes. Bilens egne sperrer (fartsgrenser, klemsikring) beholdes.",
+   "recovery": "Bruk bilens egen bryter",
+   "verification": "hypothesis",
+   "sources": [
+    "docs/research/03-signaler-og-styring.md"
+   ],
+   "notes": "Implementert mot simulatoren. Mot bilen sperret til hver melding er tatt opp og verifisert (data/control_catalog.json)."
+  },
+  {
+   "id": "eas-auto-access",
+   "function": "Automatisk tilgangshøyde i P med parkeringsbrems",
+   "ecu": "RLM (via DCX-gateway)",
+   "category": "control",
+   "purpose": "Senke bilen automatisk ved parkering",
+   "documented_support": [
+    "Undersøkes om bilen har dette fra fabrikk"
+   ],
+   "dcx_support": "research",
+   "policy_level": "V2",
+   "safe_read": false,
+   "prerequisites": [
+    "Fart 0",
+    "Girvelger i P",
+    "Parkeringsbrems på",
+    "Slått på av deg"
+   ],
+   "risk": "Bilen senker seg uten at du trykker. Ingen skal være under eller inntil bilen.",
+   "recovery": "Slå av automatikken, bruk høydebryteren",
+   "verification": "hypothesis",
+   "sources": [
+    "docs/research/03-signaler-og-styring.md"
+   ],
+   "notes": "Utløses én gang hver gang bilen settes i park, aldri når den slås på mens bilen står parkert. På bilen må logikken ligge i gatewayen, fordi iOS ikke kjører apper pålitelig i bakgrunnen."
+  },
+  {
+   "id": "ffbh-remote",
+   "function": "Fjernstart av motorvarmer (FFBH)",
+   "ecu": "FFBH",
+   "category": "control",
+   "purpose": "Forvarme motor og kupé",
+   "documented_support": [
+    "Fabrikktimer (CCF)",
+    "Ettermontert fjernstart"
+   ],
+   "dcx_support": "research",
+   "policy_level": "V2",
+   "safe_read": false,
+   "prerequisites": [
+    "Bilen står ute",
+    "Nok drivstoff og batterispenning"
+   ],
+   "risk": "Brenner diesel: aldri i lukket rom (kullos).",
+   "recovery": "Stopp varmeren",
+   "verification": "hypothesis",
+   "sources": [
+    "docs/research/03-signaler-og-styring.md"
+   ],
+   "notes": "Metoden er ikke avklart (fabrikktimer, ettermontert modul eller W-Bus)."
+  },
+  {
+   "id": "eas-hold-at-speed",
+   "function": "Holde bilen hevet eller senket over bilens fartsgrenser",
+   "ecu": "RLM",
+   "category": "control",
+   "purpose": "Overstyre bilens automatiske høydeendring",
+   "documented_support": [],
+   "dcx_support": "never",
+   "policy_level": "L4",
+   "safe_read": false,
+   "prerequisites": [],
+   "risk": "Endret tyngdepunkt og fjæring i fart øker faren for velt og ustabil bil.",
+   "recovery": "Ikke relevant",
+   "verification": "hypothesis",
+   "sources": [
+    "docs/research/03-signaler-og-styring.md"
+   ],
+   "notes": ""
+  },
+  {
    "id": "dpf-regen",
    "function": "Tvungen DPF-regenerering",
    "ecu": "PCM",
@@ -606,6 +726,7 @@
    "L0": "passiv",
    "L1": "standard lesing",
    "L2": "produsentlesing",
+   "V2": "styring etter policy v2 (bare verifiserte bryter-meldinger)",
    "L3": "service (blokkert mot bil)",
    "L4": "skriving/flash/sikkerhet (aldri)"
   }

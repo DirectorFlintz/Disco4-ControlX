@@ -65,6 +65,9 @@ def ecu_matrix() -> dict:
     }
 
 
+SIGNAL_DOC = "docs/research/03-signaler-og-styring.md"
+
+
 def feature(fid, function, ecu, category, purpose, tools, dcx, level, safe_read, prerequisites, risk, recovery,
             verification="documented", sources=(GAP_MANUAL,), notes=""):
     return {
@@ -169,6 +172,38 @@ def feature_matrix() -> dict:
                 ["Korrekte koder fra injektorene"], "Feil koder gir dårlig forbrenning", "Legg inn riktige koder",
                 verification="hypothesis",
                 sources=["https://www.manualslib.com/manual/3358598/Gap-Diagnostic-Iidtool-Pro-G3.html"]),
+        feature("body-status", "Status for dører, vinduer, lys, luftfjæring, parkeringsbrems og gir",
+                "BCM/CJB, RLM, EPB, TCM (kringkasting)", "read",
+                "Se tilstanden til bilens funksjoner uten å spørre modulene", ["SDD (live data)", "IIDTool (live data)"],
+                "research", "L0", True, ["DCX-gateway i listen-only"], "Ingen kjent risiko (passiv lytting)",
+                "Ikke relevant", verification="hypothesis", sources=[SIGNAL_DOC],
+                notes="Simulatorprofil er implementert. Bilprofilen er tom til hvert signal er funnet med markører "
+                      "og bekreftet med et nytt opptak (EXP-003)."),
+        feature("comfort-control", "Styring via bilens egne bryter-meldinger (luftfjæringshøyde, vinduer, innvendig lys)",
+                "RLM, BCM/CJB, dørmoduler", "control", "Gjøre det samme som bilens egne brytere, fra appen",
+                ["Bilens egne brytere", "Nøkkelens globale åpning/lukking"], "research", "V2", False,
+                ["Bilen står stille", "Bryter-meldingen er tatt opp fra denne bilen og verifisert",
+                 "Din bekreftelse i appen"],
+                "Bilen beveger seg eller vinduer lukkes. Bilens egne sperrer (fartsgrenser, klemsikring) beholdes.",
+                "Bruk bilens egen bryter", verification="hypothesis", sources=[SIGNAL_DOC],
+                notes="Implementert mot simulatoren. Mot bilen sperret til hver melding er tatt opp og verifisert "
+                      "(data/control_catalog.json)."),
+        feature("eas-auto-access", "Automatisk tilgangshøyde i P med parkeringsbrems", "RLM (via DCX-gateway)",
+                "control", "Senke bilen automatisk ved parkering", ["Undersøkes om bilen har dette fra fabrikk"],
+                "research", "V2", False, ["Fart 0", "Girvelger i P", "Parkeringsbrems på", "Slått på av deg"],
+                "Bilen senker seg uten at du trykker. Ingen skal være under eller inntil bilen.",
+                "Slå av automatikken, bruk høydebryteren", verification="hypothesis", sources=[SIGNAL_DOC],
+                notes="Utløses én gang hver gang bilen settes i park, aldri når den slås på mens bilen står parkert. På bilen må logikken ligge i gatewayen, fordi iOS ikke "
+                      "kjører apper pålitelig i bakgrunnen."),
+        feature("ffbh-remote", "Fjernstart av motorvarmer (FFBH)", "FFBH", "control", "Forvarme motor og kupé",
+                ["Fabrikktimer (CCF)", "Ettermontert fjernstart"], "research", "V2", False,
+                ["Bilen står ute", "Nok drivstoff og batterispenning"], "Brenner diesel: aldri i lukket rom (kullos).",
+                "Stopp varmeren", verification="hypothesis", sources=[SIGNAL_DOC],
+                notes="Metoden er ikke avklart (fabrikktimer, ettermontert modul eller W-Bus)."),
+        feature("eas-hold-at-speed", "Holde bilen hevet eller senket over bilens fartsgrenser", "RLM", "control",
+                "Overstyre bilens automatiske høydeendring", [], "never", "L4", False, [],
+                "Endret tyngdepunkt og fjæring i fart øker faren for velt og ustabil bil.", "Ikke relevant",
+                verification="hypothesis", sources=[SIGNAL_DOC]),
         feature("dpf-regen", "Tvungen DPF-regenerering", "PCM", "routine", "Sotfilter",
                 ["JLR SDD", "GAP (uklart for L319)"], "documentation_only", "L3", False,
                 ["Motor varm", "Fritt rom", "Nok drivstoff"], "Svært høy eksostemperatur. Brannfare.",
@@ -185,6 +220,7 @@ def feature_matrix() -> dict:
                     "never": "Utenfor mandat. Skal ikke implementeres.",
                 },
                 "policy_level": {"L0": "passiv", "L1": "standard lesing", "L2": "produsentlesing",
+                                 "V2": "styring etter policy v2 (bare verifiserte bryter-meldinger)",
                                  "L3": "service (blokkert mot bil)", "L4": "skriving/flash/sikkerhet (aldri)"},
             }}
 

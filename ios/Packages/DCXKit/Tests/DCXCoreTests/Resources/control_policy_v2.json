@@ -1,0 +1,290 @@
+[
+ {
+  "control": "eas_access",
+  "target": "simulator",
+  "state": {
+   "vehicle_speed": [
+    0.0,
+    "simulated"
+   ],
+   "gear_position": [
+    0,
+    "simulated"
+   ],
+   "epb_state": [
+    1,
+    "simulated"
+   ]
+  },
+  "confirmed": true,
+  "confirmations": [],
+  "allowed": true,
+  "reason": "tillatt",
+  "failed": 0
+ },
+ {
+  "control": "eas_access",
+  "target": "simulator",
+  "state": {
+   "vehicle_speed": [
+    42.0,
+    "simulated"
+   ],
+   "gear_position": [
+    3,
+    "simulated"
+   ],
+   "epb_state": [
+    0,
+    "simulated"
+   ]
+  },
+  "confirmed": true,
+  "confirmations": [],
+  "allowed": false,
+  "reason": "forutsetning ikke oppfylt",
+  "failed": 1
+ },
+ {
+  "control": "eas_access",
+  "target": "simulator",
+  "state": {
+   "vehicle_speed": [
+    0.0,
+    "simulated"
+   ],
+   "gear_position": [
+    0,
+    "simulated"
+   ],
+   "epb_state": [
+    1,
+    "simulated"
+   ]
+  },
+  "confirmed": false,
+  "confirmations": [],
+  "allowed": false,
+  "reason": "mangler bekreftelse fra deg",
+  "failed": 0
+ },
+ {
+  "control": "eas_access",
+  "target": "vehicle",
+  "state": {
+   "vehicle_speed": [
+    0.0,
+    "unknown"
+   ],
+   "gear_position": [
+    0,
+    "unknown"
+   ],
+   "epb_state": [
+    1,
+    "unknown"
+   ]
+  },
+  "confirmed": true,
+  "confirmations": [],
+  "allowed": false,
+  "reason": "status 'unrecorded' er for lav for vehicle",
+  "failed": 0
+ },
+ {
+  "control": "eas_access",
+  "target": "bench",
+  "state": {
+   "vehicle_speed": [
+    0.0,
+    "simulated"
+   ],
+   "gear_position": [
+    0,
+    "simulated"
+   ],
+   "epb_state": [
+    1,
+    "simulated"
+   ]
+  },
+  "confirmed": true,
+  "confirmations": [],
+  "allowed": false,
+  "reason": "status 'unrecorded' er for lav for bench",
+  "failed": 0
+ },
+ {
+  "control": "windows_global_close",
+  "target": "simulator",
+  "state": {
+   "vehicle_speed": [
+    0.0,
+    "simulated"
+   ],
+   "gear_position": [
+    0,
+    "simulated"
+   ],
+   "epb_state": [
+    1,
+    "simulated"
+   ]
+  },
+  "confirmed": true,
+  "confirmations": [],
+  "allowed": true,
+  "reason": "tillatt",
+  "failed": 0
+ },
+ {
+  "control": "interior_light_toggle",
+  "target": "simulator",
+  "state": {
+   "vehicle_speed": [
+    42.0,
+    "simulated"
+   ],
+   "gear_position": [
+    3,
+    "simulated"
+   ],
+   "epb_state": [
+    0,
+    "simulated"
+   ]
+  },
+  "confirmed": true,
+  "confirmations": [],
+  "allowed": true,
+  "reason": "tillatt",
+  "failed": 0
+ },
+ {
+  "control": "ffbh_start",
+  "target": "simulator",
+  "state": {
+   "vehicle_speed": [
+    0.0,
+    "simulated"
+   ],
+   "gear_position": [
+    0,
+    "simulated"
+   ],
+   "epb_state": [
+    1,
+    "simulated"
+   ]
+  },
+  "confirmed": true,
+  "confirmations": [],
+  "allowed": false,
+  "reason": "forutsetning ikke oppfylt",
+  "failed": 1
+ },
+ {
+  "control": "ffbh_start",
+  "target": "simulator",
+  "state": {
+   "vehicle_speed": [
+    0.0,
+    "simulated"
+   ],
+   "gear_position": [
+    0,
+    "simulated"
+   ],
+   "epb_state": [
+    1,
+    "simulated"
+   ]
+  },
+  "confirmed": true,
+  "confirmations": [
+   "outdoors"
+  ],
+  "allowed": true,
+  "reason": "tillatt",
+  "failed": 0
+ },
+ {
+  "control": "ffbh_stop",
+  "target": "vehicle",
+  "state": {},
+  "confirmed": true,
+  "confirmations": [],
+  "allowed": false,
+  "reason": "metoden 'research' er ikke implementert",
+  "failed": 0
+ },
+ {
+  "control": "eas_hold_at_speed",
+  "target": "simulator",
+  "state": {
+   "vehicle_speed": [
+    42.0,
+    "simulated"
+   ],
+   "gear_position": [
+    3,
+    "simulated"
+   ],
+   "epb_state": [
+    0,
+    "simulated"
+   ]
+  },
+  "confirmed": true,
+  "confirmations": [],
+  "allowed": false,
+  "reason": "avvist i policy v2",
+  "failed": 0
+ },
+ {
+  "control": "eas_auto_access_on_park",
+  "target": "simulator",
+  "state": {
+   "vehicle_speed": [
+    0.0,
+    "simulated"
+   ],
+   "gear_position": [
+    0,
+    "simulated"
+   ],
+   "epb_state": [
+    1,
+    "simulated"
+   ]
+  },
+  "confirmed": true,
+  "confirmations": [],
+  "allowed": false,
+  "reason": "automatikk sender via sin handling, ikke direkte",
+  "failed": 0
+ },
+ {
+  "control": "does_not_exist",
+  "target": "simulator",
+  "state": {
+   "vehicle_speed": [
+    0.0,
+    "simulated"
+   ],
+   "gear_position": [
+    0,
+    "simulated"
+   ],
+   "epb_state": [
+    1,
+    "simulated"
+   ]
+  },
+  "confirmed": true,
+  "confirmations": [],
+  "allowed": false,
+  "reason": "ukjent styrefunksjon",
+  "failed": 0
+ }
+]

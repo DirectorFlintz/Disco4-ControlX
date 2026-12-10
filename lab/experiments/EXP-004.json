@@ -1,0 +1,24 @@
+{
+  "id": "EXP-004",
+  "question": "Hvilken melding sender midtkonsollens høydebryter for luftfjæringen, og svarer bilen likt hver gang?",
+  "hypothesis": "Høydebryteren sender en forespørsel på bussen som luftfjæringsmodulen (RLM) utfører med egne fartsgrenser. Hvis bryteren er koblet direkte til en modul uten bussmelding, kan funksjonen ikke styres med policy v2.",
+  "environment": "vehicle-passive",
+  "procedure": [
+    "Forutsetning: EXP-003 har funnet høydemodus og høyde per hjørne (for tilbakelesing).",
+    "Bilen står stille på plant underlag, i P, med parkeringsbrems. Ingen under eller inntil bilen.",
+    "Gatewayen i PASSIVE (listen-only). Ingen sending i dette eksperimentet.",
+    "Trykk hev, senk og tilgangshøyde med bilens egen bryter, 5 ganger hver, og marker hver gang.",
+    "Finn meldingen som kommer før høydeendringen. Noter om den gjentas, og om den har teller eller sjekksum.",
+    "Før funnet inn i data/control_catalog.json med status «recorded». Status «vehicle_verified» krever et eget, godkjent sendeeksperiment på benk først."
+  ],
+  "expected": "Bryter-meldingen for hver høydeforespørsel med ID, data, repetisjon og eventuell teller/sjekksum.",
+  "safety_level": "L0",
+  "status": "planned",
+  "observations": [],
+  "conclusion": "",
+  "sources": [
+    "docs/sikkerhetspolicy.md §Policy v2",
+    "docs/research/03-signaler-og-styring.md"
+  ],
+  "created": "2026-12-10"
+}

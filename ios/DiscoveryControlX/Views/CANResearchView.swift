@@ -46,6 +46,7 @@ struct CANResearchView: View {
                         .font(.subheadline.monospacedDigit())
                     }
                     NavigationLink("ID-tabell og hypoteser") { CANIDListView() }
+                    NavigationLink("Finn signal med markører (\(model.markers.count))") { SignalFinderView() }
                     ShareLink(item: candumpText, preview: SharePreview("dcx-capture.log")) {
                         Label("Eksporter candump", systemImage: "square.and.arrow.up")
                     }

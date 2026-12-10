@@ -100,6 +100,18 @@ def cmd_capture(args) -> int:
     return 0
 
 
+def cmd_discover(args) -> int:
+    from .can import load_log
+    from .discover import find_candidates
+
+    frames = load_log(args.log)
+    markers = [float(x) for x in args.markers.split(",") if x.strip()]
+    print(f"{len(frames)} rammer, {len(markers)} markører. Alle kandidater er hypoteser.")
+    for c in find_candidates(frames, markers, window_s=args.window):
+        print("  " + c.describe())
+    return 0
+
+
 def cmd_kb(args) -> int:
     from .ai.kb import KnowledgeBase
 
@@ -137,6 +149,11 @@ def main(argv=None) -> int:
     p.add_argument("--seconds", type=float, default=10)
     p.add_argument("--out", default="sim_capture.log")
     p.set_defaults(fn=cmd_capture)
+    p = sub.add_parser("discover", help="finn CAN-biter som endrer seg ved markerte handlinger")
+    p.add_argument("log")
+    p.add_argument("--markers", required=True, help="tidspunkter (s) for handlingene, kommaseparert")
+    p.add_argument("--window", type=float, default=1.0)
+    p.set_defaults(fn=cmd_discover)
     p = sub.add_parser("kb", help="søk i kunnskapsbasen")
     p.add_argument("query")
     p.add_argument("-k", type=int, default=5)

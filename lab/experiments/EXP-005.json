@@ -1,0 +1,21 @@
+{
+  "id": "EXP-005",
+  "question": "Hvilke meldinger gir global åpning/lukking av vinduer fra nøkkelen og innvendig lys fra takkonsollen?",
+  "hypothesis": "Global vindusfunksjon er en forespørsel fra nøkkelmottaker/BCM til dørmodulene på MS-CAN, og dørmodulene beholder klemsikringen. Det er ukjent om bilen har global lukking aktivert i CCF.",
+  "environment": "vehicle-passive",
+  "procedure": [
+    "Gatewayen i PASSIVE på både HS- og MS-CAN. Ingen sending.",
+    "Hold åpne-knappen på nøkkelen til vinduene går ned, og marker. Gjenta med lukk. Gjør det samme med innvendig lys.",
+    "Finn meldingen som kommer før vindusbevegelsen. Noter avhengighet av nøkkel, tenning og dørstatus.",
+    "Før funnet inn i data/control_catalog.json med status «recorded»."
+  ],
+  "expected": "Melding for global åpning, global lukking og innvendig lys, eller en konklusjon om at funksjonen ikke går via bussen.",
+  "safety_level": "L0",
+  "status": "planned",
+  "observations": [],
+  "conclusion": "",
+  "sources": [
+    "docs/research/03-signaler-og-styring.md"
+  ],
+  "created": "2026-12-10"
+}

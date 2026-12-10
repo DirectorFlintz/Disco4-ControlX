@@ -80,6 +80,8 @@ offset  size  felt
 | `0x50` | LOG_SYNC_REQUEST | T→G | ja | `from_record u32` |
 | `0x51` | LOG_CHUNK | G→T | – | `first_record u32`, `count u8`, poster som i `CAN_FRAMES` |
 | `0x52` | LOG_SYNC_DONE | G→T | – | `next_record u32` |
+| `0x60` | CONTROL_REQUEST | T→G | ja | **Planlagt, ikke implementert.** Se §5.1 |
+| `0x61` | CONTROL_RESULT | G→T | – | **Planlagt, ikke implementert.** Se §5.1 |
 | `0x7E` | ACK | begge | – | `acked_seq u16`, `status u8` |
 | `0x7F` | ERROR | begge | – | `code u16`, `msg[...]` (UTF-8) |
 
@@ -131,6 +133,7 @@ nøyaktig én `DIAG_RESPONSE`.
 | 3 | BATTERY_MONITOR |
 | 4 | DUAL_BUS (to CAN-kanaler) |
 | 5 | SIMULATOR (gatewayen er en emulator, ikke ekte maskinvare) |
+| 6 | CONTROL (planlagt: policy v2-styring, se §5.1) |
 
 ## 4. Autentisering
 
@@ -154,6 +157,27 @@ per-melding-MAC i v2.
 
 Se `docs/sikkerhetspolicy.md`. Gatewayen er siste forsvarslinje: den sjekker hver `DIAG_REQUEST`
 mot en hardkodet allowlist før noe sendes på CAN-bussen, uavhengig av hva appen har sjekket.
+
+### 5.1 Styring (policy v2, planlagt)
+
+Ikke implementert i gatewayen. Gatewayen svarer `ERROR UNSUPPORTED_TYPE` på `0x60` til dette er
+bygget. Utkast:
+
+```
+CONTROL_REQUEST (T→G)
+corr        u16
+control_id  u8[16]   ASCII, nullutfylt, nøkkel i data/control_catalog.json
+confirm     u32      økt-unik teller som appen øker for hver bekreftelse fra brukeren
+
+CONTROL_RESULT (G→T)
+corr        u16
+status      u8       0 SENT, 1 POLICY_REJECTED, 2 PRECONDITION_FAILED, 3 WRONG_MODE, 4 BUS_ERROR
+readback    i32      siste verdi av katalogens readback-signal, skalert ×1000 (INT32_MIN = ukjent)
+```
+
+Appen sender bare en nøkkel, aldri rå CAN-bytes. Gatewayen har sin egen kopi av de verifiserte
+bryter-meldingene og forutsetningene, og sjekker alt på nytt mot egne målinger av bussen før den
+sender. Meldinger i `0x700`–`0x7FF` kan aldri sendes som styring.
 
 ## 6. STATUS-payload
 

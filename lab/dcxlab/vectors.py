@@ -73,6 +73,38 @@ def policy_vectors() -> list[dict]:
     return out
 
 
+def control_vectors() -> list[dict]:
+    """Policy v2 control decisions shared with Swift (ControlPolicy)."""
+    from .control_policy import evaluate_control
+    from .policy import Target
+
+    parked = {"vehicle_speed": [0.0, "simulated"], "gear_position": [0, "simulated"], "epb_state": [1, "simulated"]}
+    moving = {"vehicle_speed": [42.0, "simulated"], "gear_position": [3, "simulated"], "epb_state": [0, "simulated"]}
+    real_unverified = {"vehicle_speed": [0.0, "unknown"], "gear_position": [0, "unknown"], "epb_state": [1, "unknown"]}
+    cases = [
+        ("eas_access", "simulator", parked, True, []),
+        ("eas_access", "simulator", moving, True, []),
+        ("eas_access", "simulator", parked, False, []),
+        ("eas_access", "vehicle", real_unverified, True, []),
+        ("eas_access", "bench", parked, True, []),
+        ("windows_global_close", "simulator", parked, True, []),
+        ("interior_light_toggle", "simulator", moving, True, []),
+        ("ffbh_start", "simulator", parked, True, []),
+        ("ffbh_start", "simulator", parked, True, ["outdoors"]),
+        ("ffbh_stop", "vehicle", {}, True, []),
+        ("eas_hold_at_speed", "simulator", moving, True, []),
+        ("eas_auto_access_on_park", "simulator", parked, True, []),
+        ("does_not_exist", "simulator", parked, True, []),
+    ]
+    out = []
+    for cid, target, state, confirmed, conf in cases:
+        st = {k: (v[0], v[1]) for k, v in state.items()}
+        d = evaluate_control(cid, Target(target), st, confirmed, frozenset(conf))
+        out.append({"control": cid, "target": target, "state": state, "confirmed": confirmed, "confirmations": conf,
+                    "allowed": d.allowed, "reason": d.reason, "failed": len(d.failed)})
+    return out
+
+
 def write_all() -> list[Path]:
     SPEC_DIR.mkdir(parents=True, exist_ok=True)
     lv, pv = link_vectors(), policy_vectors()
@@ -80,6 +112,8 @@ def write_all() -> list[Path]:
     p1.write_text(json.dumps(lv, indent=1), encoding="utf-8")
     p2 = SPEC_DIR / "policy_v1.json"
     p2.write_text(json.dumps(pv, indent=1), encoding="utf-8")
+    p_ctl = SPEC_DIR / "control_policy_v2.json"
+    p_ctl.write_text(json.dumps(control_vectors(), ensure_ascii=False, indent=1), encoding="utf-8")
     written = [p1, p2]
     if FW_DIR.exists():
         written.append(_write_c_header(lv, pv))

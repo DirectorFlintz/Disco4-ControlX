@@ -39,10 +39,12 @@
 
 | Lag | Ansvar | Kan sende til bil? |
 |---|---|---|
-| UI (SwiftUI) | Visning, brukerbekreftelser | Nei, kun via Diagnostics Engine |
+| UI (SwiftUI) | Visning, brukerbekreftelser | Nei, kun via Diagnostics Engine eller ControlPolicy |
 | AI-motor | Analyse, forklaring, kildehenvisning | Nei. Kan kun foreslå katalogoperasjoner |
 | Diagnostics Engine | Forespørsler fra katalog, dekoding | Ja, via policy |
 | DiagnosticPolicy | Default deny, nivå L0–L4 | – |
+| StatusTracker og SignalCatalog | Dekoder kringkastede statussignaler per profil (simulator eller bil) | Nei, bare lytting |
+| ControlPolicy (policy v2) | Slipper bare gjennom verifiserte bryter-meldinger når forutsetningene er målt | Ja, bare via `ControlSending` (i dag bare simulatoren) |
 | VehicleLink | Transport | – |
 | Gateway-policy (C) | Siste forsvarslinje før CAN | – |
 
