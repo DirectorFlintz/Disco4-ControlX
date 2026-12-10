@@ -1,0 +1,284 @@
+{
+ "source": "SAE J2012 / ISO 15031-6 generiske beskrivelser (standard). Produsentspesifikke koder (x1xx, x3xx, Cxxxx/Bxxxx utenfor generisk område) er ikke dekket.",
+ "verification": "standard",
+ "codes": [
+  {
+   "code": "P0087",
+   "description": "Fuel Rail/System Pressure – Too Low",
+   "description_no": "For lavt trykk i drivstoffskinne/-system"
+  },
+  {
+   "code": "P0088",
+   "description": "Fuel Rail/System Pressure – Too High",
+   "description_no": "For høyt trykk i drivstoffskinne/-system"
+  },
+  {
+   "code": "P0093",
+   "description": "Fuel System Leak Detected – Large Leak",
+   "description_no": "Stor lekkasje i drivstoffsystemet"
+  },
+  {
+   "code": "P0101",
+   "description": "Mass or Volume Air Flow Sensor \"A\" Circuit Range/Performance",
+   "description_no": "Luftmassemåler (MAF) – område/ytelse"
+  },
+  {
+   "code": "P0102",
+   "description": "Mass or Volume Air Flow Sensor \"A\" Circuit Low",
+   "description_no": "Luftmassemåler (MAF) – lavt signal"
+  },
+  {
+   "code": "P0106",
+   "description": "Manifold Absolute Pressure/Barometric Pressure Sensor Circuit Range/Performance",
+   "description_no": "MAP/baro-sensor – område/ytelse"
+  },
+  {
+   "code": "P0115",
+   "description": "Engine Coolant Temperature Sensor 1 Circuit",
+   "description_no": "Kjølevæsketemperatursensor – krets"
+  },
+  {
+   "code": "P0128",
+   "description": "Coolant Thermostat (Coolant Temperature Below Thermostat Regulating Temperature)",
+   "description_no": "Termostat – kjølevæske under regulert temperatur"
+  },
+  {
+   "code": "P0234",
+   "description": "Turbocharger/Supercharger \"A\" Overboost Condition",
+   "description_no": "Turbo – overtrykk"
+  },
+  {
+   "code": "P0299",
+   "description": "Turbocharger/Supercharger \"A\" Underboost Condition",
+   "description_no": "Turbo – undertrykk (for lavt ladetrykk)"
+  },
+  {
+   "code": "P0380",
+   "description": "Glow Plug/Heater Circuit \"A\"",
+   "description_no": "Gløderør/varmekrets A"
+  },
+  {
+   "code": "P0401",
+   "description": "Exhaust Gas Recirculation \"A\" Flow Insufficient Detected",
+   "description_no": "EGR – for lav gjennomstrømning"
+  },
+  {
+   "code": "P0402",
+   "description": "Exhaust Gas Recirculation \"A\" Flow Excessive Detected",
+   "description_no": "EGR – for høy gjennomstrømning"
+  },
+  {
+   "code": "P0403",
+   "description": "Exhaust Gas Recirculation \"A\" Control Circuit",
+   "description_no": "EGR – styrekrets"
+  },
+  {
+   "code": "P0470",
+   "description": "Exhaust Pressure Sensor \"A\" Circuit",
+   "description_no": "Eksostrykksensor A – krets"
+  },
+  {
+   "code": "P0471",
+   "description": "Exhaust Pressure Sensor \"A\" Circuit Range/Performance",
+   "description_no": "Eksostrykksensor A – område/ytelse"
+  },
+  {
+   "code": "P0562",
+   "description": "System Voltage Low",
+   "description_no": "Lav systemspenning"
+  },
+  {
+   "code": "P0563",
+   "description": "System Voltage High",
+   "description_no": "Høy systemspenning"
+  },
+  {
+   "code": "P0670",
+   "description": "Glow Plug Control Module \"A\" Control Circuit",
+   "description_no": "Glødestyremodul – styrekrets"
+  },
+  {
+   "code": "P0700",
+   "description": "Transmission Control System (MIL Request)",
+   "description_no": "Girkassestyring ber om MIL (se TCM-koder)"
+  },
+  {
+   "code": "P2002",
+   "description": "Diesel Particulate Filter Efficiency Below Threshold Bank 1",
+   "description_no": "Partikkelfilter (DPF) – effektivitet under terskel"
+  },
+  {
+   "code": "P242F",
+   "description": "Diesel Particulate Filter Restriction – Ash Accumulation Bank 1",
+   "description_no": "DPF – restriksjon pga. aske"
+  },
+  {
+   "code": "P2453",
+   "description": "Diesel Particulate Filter Differential Pressure Sensor \"A\" Circuit Range/Performance",
+   "description_no": "DPF-differansetrykksensor – område/ytelse"
+  },
+  {
+   "code": "P2458",
+   "description": "Diesel Particulate Filter Regeneration Duration Bank 1",
+   "description_no": "DPF-regenerering – varighet"
+  },
+  {
+   "code": "P2459",
+   "description": "Diesel Particulate Filter Regeneration Frequency Bank 1",
+   "description_no": "DPF-regenerering – hyppighet"
+  },
+  {
+   "code": "P2463",
+   "description": "Diesel Particulate Filter Restriction – Soot Accumulation Bank 1",
+   "description_no": "DPF – restriksjon pga. sot"
+  },
+  {
+   "code": "P2563",
+   "description": "Turbocharger Boost Control Position Sensor \"A\" Circuit Range/Performance",
+   "description_no": "Turbo-posisjonssensor – område/ytelse"
+  },
+  {
+   "code": "U0100",
+   "description": "Lost Communication With ECM/PCM \"A\"",
+   "description_no": "Mistet kommunikasjon med ECM/PCM"
+  },
+  {
+   "code": "U0101",
+   "description": "Lost Communication With TCM",
+   "description_no": "Mistet kommunikasjon med TCM"
+  },
+  {
+   "code": "U0121",
+   "description": "Lost Communication With Anti-Lock Brake System (ABS) Control Module",
+   "description_no": "Mistet kommunikasjon med ABS-modul"
+  },
+  {
+   "code": "U0140",
+   "description": "Lost Communication With Body Control Module",
+   "description_no": "Mistet kommunikasjon med BCM"
+  },
+  {
+   "code": "U0155",
+   "description": "Lost Communication With Instrument Panel Cluster (IPC) Control Module",
+   "description_no": "Mistet kommunikasjon med instrumentpanel (IPC)"
+  }
+ ],
+ "failure_types": [
+  {
+   "ftb": "00",
+   "description_no": "Ingen undertype"
+  },
+  {
+   "ftb": "01",
+   "description_no": "Generell elektrisk feil"
+  },
+  {
+   "ftb": "02",
+   "description_no": "Generell signalfeil"
+  },
+  {
+   "ftb": "03",
+   "description_no": "Frekvens/PWM-feil"
+  },
+  {
+   "ftb": "04",
+   "description_no": "Intern systemfeil"
+  },
+  {
+   "ftb": "05",
+   "description_no": "Programmeringsfeil"
+  },
+  {
+   "ftb": "06",
+   "description_no": "Algoritmebasert feil"
+  },
+  {
+   "ftb": "07",
+   "description_no": "Mekanisk feil"
+  },
+  {
+   "ftb": "08",
+   "description_no": "Buss-signal/meldingsfeil"
+  },
+  {
+   "ftb": "09",
+   "description_no": "Komponentfeil"
+  },
+  {
+   "ftb": "11",
+   "description_no": "Krets kortsluttet til jord"
+  },
+  {
+   "ftb": "12",
+   "description_no": "Krets kortsluttet til batteri"
+  },
+  {
+   "ftb": "13",
+   "description_no": "Krets brudd"
+  },
+  {
+   "ftb": "14",
+   "description_no": "Kortslutning til jord eller brudd"
+  },
+  {
+   "ftb": "15",
+   "description_no": "Kortslutning til batteri eller brudd"
+  },
+  {
+   "ftb": "16",
+   "description_no": "Kretsspenning under terskel"
+  },
+  {
+   "ftb": "17",
+   "description_no": "Kretsspenning over terskel"
+  },
+  {
+   "ftb": "1C",
+   "description_no": "Kretsspenning utenfor område"
+  },
+  {
+   "ftb": "29",
+   "description_no": "Signal ugyldig"
+  },
+  {
+   "ftb": "62",
+   "description_no": "Signalsammenligning feilet"
+  },
+  {
+   "ftb": "64",
+   "description_no": "Signal ikke plausibelt"
+  },
+  {
+   "ftb": "81",
+   "description_no": "Ugyldige seriedata mottatt"
+  },
+  {
+   "ftb": "82",
+   "description_no": "Feil sekvens-/alive-teller"
+  },
+  {
+   "ftb": "83",
+   "description_no": "Feil signalbeskyttelse (sjekksum)"
+  },
+  {
+   "ftb": "86",
+   "description_no": "Signal ugyldig"
+  },
+  {
+   "ftb": "87",
+   "description_no": "Manglende melding"
+  },
+  {
+   "ftb": "92",
+   "description_no": "Ytelse eller feil funksjon"
+  },
+  {
+   "ftb": "96",
+   "description_no": "Intern komponentfeil"
+  },
+  {
+   "ftb": "98",
+   "description_no": "Over temperatur"
+  }
+ ]
+}

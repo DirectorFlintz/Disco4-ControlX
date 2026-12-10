@@ -1,0 +1,66 @@
+menu "DCX gateway"
+
+    config DCX_BENCH_BUILD
+        bool "Bench build (policy target BENCH: every service allowed)"
+        default n
+        help
+            Only for the isolated lab bench with simulated ECUs. The bench policy is active only while
+            DCX_BENCH_JUMPER_GPIO is pulled low; otherwise the vehicle policy applies. The gateway then
+            advertises as DCX-BENCH. Never install a bench build in a vehicle.
+
+    config DCX_BENCH_JUMPER_GPIO
+        int "Bench jumper GPIO (low = bench policy)"
+        default 20
+        depends on DCX_BENCH_BUILD
+
+    config DCX_HS_TX_GPIO
+        int "HS-CAN TX GPIO (to transceiver TXD)"
+        default 5
+    config DCX_HS_RX_GPIO
+        int "HS-CAN RX GPIO (from transceiver RXD, LP GPIO for wake-up)"
+        default 4
+    config DCX_MS_TX_GPIO
+        int "MS-CAN TX GPIO"
+        default 18
+    config DCX_MS_RX_GPIO
+        int "MS-CAN RX GPIO (LP GPIO for wake-up)"
+        default 6
+    config DCX_HS_STB_GPIO
+        int "HS transceiver STB GPIO (high = standby)"
+        default 10
+    config DCX_MS_STB_GPIO
+        int "MS transceiver STB GPIO (high = standby)"
+        default 11
+
+    config DCX_VBAT_ADC_CHANNEL
+        int "ADC1 channel of the battery voltage divider"
+        default 2
+    config DCX_VBAT_DIVIDER_X1000
+        int "Divider ratio Vbat/Vadc multiplied by 1000"
+        default 6100
+        help
+            Example: 51 kOhm over 10 kOhm gives 6.1, so 6100. Calibrate against a multimeter.
+
+    config DCX_PARK_MV
+        int "Park below this battery voltage (mV)"
+        default 13000
+    config DCX_WAKE_MV
+        int "Wake above this battery voltage (mV)"
+        default 13200
+    config DCX_DEEP_PARK_MV
+        int "Deep park below this battery voltage (mV)"
+        default 12200
+    config DCX_PARK_DELAY_S
+        int "Seconds below park voltage before parking"
+        default 300
+    config DCX_BUS_QUIET_S
+        int "Seconds without CAN traffic before parking"
+        default 120
+
+    config DCX_ENABLE_DEEP_SLEEP
+        bool "Enable deep sleep in deep park"
+        default n
+        help
+            Keep disabled until rest current, wake-up and electrical safety are measured on the bench.
+
+endmenu

@@ -1,0 +1,23 @@
+{
+  "id": "EXP-001",
+  "question": "Hvilke CAN-ID-er sendes på HS-CAN (OBD pinne 6/14) på min D4 2016, med hvilken periode, i tomgang og under kjøring?",
+  "hypothesis": "HS-CAN går på 500 kbit/s og har 40–80 periodiske ID-er med perioder 10–1000 ms. Gatewayen i bilen kan filtrere bort deler av trafikken på OBD-kontakten.",
+  "environment": "vehicle-passive",
+  "procedure": [
+    "Forutsetning: DCX-gateway er testet på benk (hvilestrøm, listen-only bekreftet med CANable), eller bruk en kommersiell adapter i monitor-modus.",
+    "Koble til OBD med tenning av. Slå på tenning. Start opptak i appen (CAN-forskning) eller med CANable + SavvyCAN.",
+    "Logg 2 min tenning på, 2 min tomgang, 10 min kjøring, 2 min etter motor av.",
+    "Ingen sending. Gatewayen skal være i PASSIVE (listen-only) hele tiden.",
+    "Eksporter candump, kjør: python3 -m dcxlab analyze <logg>."
+  ],
+  "expected": "Liste over ID-er med periode og DLC. Telleverk/sjekksum-kandidater merket som hypoteser.",
+  "safety_level": "L0",
+  "status": "planned",
+  "observations": [],
+  "conclusion": "",
+  "sources": [
+    "docs/research/01-kjoretoy-diagnostikk.md §1.1 og §1.4",
+    "docs/research/02-ios-ble-maskinvare.md §E"
+  ],
+  "created": "2026-12-10"
+}

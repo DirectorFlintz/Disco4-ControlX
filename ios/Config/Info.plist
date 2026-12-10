@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Discovery Control X kobler til din DCX-gateway eller OBD-adapter over Bluetooth for å lese diagnosedata.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Brukes bare for å koble til gateway-emulatoren på ditt eget nettverk under utvikling.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>bluetooth-central</string>
+	</array>
+</dict>
+</plist>

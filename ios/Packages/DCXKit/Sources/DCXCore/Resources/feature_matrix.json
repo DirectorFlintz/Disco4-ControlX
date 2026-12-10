@@ -1,0 +1,613 @@
+{
+ "generated_from": "docs/research/01-kjoretoy-diagnostikk.md §5.2",
+ "features": [
+  {
+   "id": "read-obd-dtc",
+   "function": "Les standard OBD-feilkoder (mode 03/07/0A)",
+   "ecu": "ECM, TCM",
+   "category": "read",
+   "purpose": "Lovpålagte EOBD-feilkoder",
+   "documented_support": [
+    "Alle OBD-verktøy",
+    "IIDTool",
+    "SDD"
+   ],
+   "dcx_support": "implemented",
+   "policy_level": "L1",
+   "safe_read": true,
+   "prerequisites": [
+    "Tenning på"
+   ],
+   "risk": "Ingen kjent risiko (lesing)",
+   "recovery": "Ikke relevant",
+   "verification": "documented",
+   "sources": [
+    "https://en.wikipedia.org/wiki/OBD-II_PIDs"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "read-obd-live",
+   "function": "Standard live-data (mode 01)",
+   "ecu": "ECM",
+   "category": "read",
+   "purpose": "Turtall, temperaturer, trykk, last, drivstoff",
+   "documented_support": [
+    "Alle OBD-verktøy"
+   ],
+   "dcx_support": "implemented",
+   "policy_level": "L1",
+   "safe_read": true,
+   "prerequisites": [
+    "Tenning på eller motor i gang"
+   ],
+   "risk": "Ingen kjent risiko (lesing)",
+   "recovery": "Ikke relevant",
+   "verification": "documented",
+   "sources": [
+    "https://en.wikipedia.org/wiki/OBD-II_PIDs"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "read-vin",
+   "function": "Les VIN og kalibrerings-ID (mode 09)",
+   "ecu": "ECM",
+   "category": "read",
+   "purpose": "Identifikasjon",
+   "documented_support": [
+    "Alle OBD-verktøy"
+   ],
+   "dcx_support": "implemented",
+   "policy_level": "L1",
+   "safe_read": true,
+   "prerequisites": [
+    "Tenning på"
+   ],
+   "risk": "Ingen kjent risiko",
+   "recovery": "Ikke relevant",
+   "verification": "documented",
+   "sources": [
+    "https://en.wikipedia.org/wiki/OBD-II_PIDs"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "read-uds-dtc",
+   "function": "Les produsentfeilkoder alle systemer (UDS 0x19)",
+   "ecu": "Alle",
+   "category": "read",
+   "purpose": "Feilkoder med status og failure type",
+   "documented_support": [
+    "IIDTool",
+    "SDD"
+   ],
+   "dcx_support": "implemented",
+   "policy_level": "L2",
+   "safe_read": true,
+   "prerequisites": [
+    "Tenning på",
+    "Modul-ID verifisert på egen bil"
+   ],
+   "risk": "Lav (lesing). Ukjente moduler blokkeres.",
+   "recovery": "Ikke relevant",
+   "verification": "documented",
+   "sources": [
+    "https://www.gap-diagnostic.com/products/iidtool/",
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf"
+   ],
+   "notes": "Appen sender bare til 0x7E0–0x7E7 og modul-ID-er med verified_on_vehicle=true."
+  },
+  {
+   "id": "read-ecu-info",
+   "function": "ECU-info: hardware, strategy, kalibrering, serienummer (UDS 0x22 F1xx)",
+   "ecu": "Alle",
+   "category": "read",
+   "purpose": "Versjonsoversikt og sporbarhet",
+   "documented_support": [
+    "IIDTool",
+    "SDD"
+   ],
+   "dcx_support": "implemented",
+   "policy_level": "L2",
+   "safe_read": true,
+   "prerequisites": [
+    "Tenning på",
+    "Modul-ID verifisert"
+   ],
+   "risk": "Lav (lesing)",
+   "recovery": "Ikke relevant",
+   "verification": "documented",
+   "sources": [
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "read-live-mfr",
+   "function": "Produsentspesifikke live-verdier (DPF, EGT, lufttrykk, høyde)",
+   "ecu": "PCM, RLM, TCM",
+   "category": "read",
+   "purpose": "Diesel- og luftfjæringsdata",
+   "documented_support": [
+    "IIDTool"
+   ],
+   "dcx_support": "research",
+   "policy_level": "L2",
+   "safe_read": true,
+   "prerequisites": [
+    "DID og skalering dokumentert eller observert",
+    "Modul-ID verifisert"
+   ],
+   "risk": "Lav, men verdier uten dokumentert skalering vises aldri som sikre",
+   "recovery": "Ikke relevant",
+   "verification": "probable",
+   "sources": [
+    "https://www.gap-diagnostic.com/products/iidtool/",
+    "https://github.com/mwvolo/Land-Rover-LR4"
+   ],
+   "notes": "RLM-DID 0x3B03–0x3B06 (lufttrykk) og 0x3B71/0x3B72 (høyde) er HYPOTESE fra 2016 LR4 bensin."
+  },
+  {
+   "id": "passive-can",
+   "function": "Passiv CAN-logging (listen-only)",
+   "ecu": "HS CAN / MS CAN",
+   "category": "read",
+   "purpose": "Forskning, signalkartlegging uten å sende",
+   "documented_support": [
+    "CAN-loggere"
+   ],
+   "dcx_support": "implemented",
+   "policy_level": "L0",
+   "safe_read": true,
+   "prerequisites": [
+    "DCX-gateway med transceiver i silent/listen-only"
+   ],
+   "risk": "Ingen sending. Feil kobling kan likevel skade.",
+   "recovery": "Koble fra",
+   "verification": "documented",
+   "sources": [
+    "docs/sikkerhetspolicy.md"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "clear-dtc",
+   "function": "Slett feilkoder (OBD 0x04 / UDS 0x14)",
+   "ecu": "Alle",
+   "category": "service",
+   "purpose": "Etter reparasjon",
+   "documented_support": [
+    "Alle OBD-verktøy",
+    "IIDTool",
+    "SDD"
+   ],
+   "dcx_support": "blocked",
+   "policy_level": "L3",
+   "safe_read": false,
+   "prerequisites": [
+    "Feil utbedret",
+    "Feilkoder lagret i rapport først"
+   ],
+   "risk": "Sletter freeze frame og readiness. Kan skjule feil før EU-kontroll.",
+   "recovery": "Kjør bilen til readiness er satt igjen",
+   "verification": "documented",
+   "sources": [
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf"
+   ],
+   "notes": "Blokkert mot bil i v1. Kan åpnes senere med eksplisitt bekreftelse og logg."
+  },
+  {
+   "id": "eas-height",
+   "function": "Høydejustering luftfjæring (offset, 3 profiler)",
+   "ecu": "RLM",
+   "category": "config_write",
+   "purpose": "Justere kjørehøyde",
+   "documented_support": [
+    "GAP IIDTool (Advanced)",
+    "JLR SDD"
+   ],
+   "dcx_support": "documentation_only",
+   "policy_level": "L4",
+   "safe_read": false,
+   "prerequisites": [
+    "Bil på plant underlag",
+    "Stabil spenning",
+    "Backup av kalibrering"
+   ],
+   "risk": "Feil høyde påvirker stabilitet, lys og ABS/DSC",
+   "recovery": "Gjenopprett lagret kalibrering med IIDTool/SDD",
+   "verification": "documented",
+   "sources": [
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "eas-sensor-cal",
+   "function": "Kalibrering av høydesensor per hjørne",
+   "ecu": "RLM",
+   "category": "config_write",
+   "purpose": "Etter bytte av sensor",
+   "documented_support": [
+    "GAP IIDTool (Advanced)",
+    "JLR SDD"
+   ],
+   "dcx_support": "documentation_only",
+   "policy_level": "L4",
+   "safe_read": false,
+   "prerequisites": [
+    "Målt hjulsenter-til-skjerm-høyde",
+    "Plant underlag"
+   ],
+   "risk": "Feil kalibrering gir feil høyde",
+   "recovery": "Ny kalibrering med verktøy",
+   "verification": "documented",
+   "sources": [
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "eas-service",
+   "function": "EAS-service: ventiltest, tømme hjørner, re-enable, build mode",
+   "ecu": "RLM",
+   "category": "routine",
+   "purpose": "Feilsøking og reparasjon av luftfjæring",
+   "documented_support": [
+    "GAP IIDTool (Advanced)",
+    "JLR SDD"
+   ],
+   "dcx_support": "documentation_only",
+   "policy_level": "L3",
+   "safe_read": false,
+   "prerequisites": [
+    "Bil sikret på løftebukk/støtter før tømming"
+   ],
+   "risk": "Bilen kan senke seg brått. Klemfare.",
+   "recovery": "Re-enable EAS med verktøy",
+   "verification": "documented",
+   "sources": [
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "epb-service",
+   "function": "EPB: servicemodus, unjam, akselerometerkalibrering",
+   "ecu": "PBM",
+   "category": "routine",
+   "purpose": "Bremseklosser bak",
+   "documented_support": [
+    "GAP IIDTool (Advanced)",
+    "JLR SDD"
+   ],
+   "dcx_support": "documentation_only",
+   "policy_level": "L3",
+   "safe_read": false,
+   "prerequisites": [
+    "Hjul sikret",
+    "Følg prosedyre"
+   ],
+   "risk": "Bilen kan rulle. Feil kalibrering påvirker EPB-utløsing.",
+   "recovery": "Avslutt servicemodus med verktøy",
+   "verification": "documented",
+   "sources": [
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "yaw-cal",
+   "function": "Kalibrering av giringssensor",
+   "ecu": "ABS",
+   "category": "routine",
+   "purpose": "Etter bytte/justering",
+   "documented_support": [
+    "GAP IIDTool (Advanced)",
+    "JLR SDD"
+   ],
+   "dcx_support": "documentation_only",
+   "policy_level": "L3",
+   "safe_read": false,
+   "prerequisites": [
+    "Plant underlag"
+   ],
+   "risk": "Påvirker DSC",
+   "recovery": "Ny kalibrering",
+   "verification": "documented",
+   "sources": [
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "tcm-adapt-reset",
+   "function": "Nullstill adaptive verdier 6-trinns girkasse",
+   "ecu": "TCM",
+   "category": "routine",
+   "purpose": "Etter oljeskift eller reparasjon",
+   "documented_support": [
+    "GAP IIDTool (Advanced)",
+    "JLR SDD"
+   ],
+   "dcx_support": "documentation_only",
+   "policy_level": "L3",
+   "safe_read": false,
+   "prerequisites": [
+    "Riktig oljenivå og temperatur"
+   ],
+   "risk": "Hardere skift til ny tilpasning",
+   "recovery": "Kjør tilpasningssyklus",
+   "verification": "documented",
+   "sources": [
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "ffbh-prime",
+   "function": "Tilleggsvarmer: drivstoffpriming og funksjonstest",
+   "ecu": "FFBH",
+   "category": "routine",
+   "purpose": "Etter tomkjøring eller service",
+   "documented_support": [
+    "GAP IIDTool (Advanced)",
+    "JLR SDD"
+   ],
+   "dcx_support": "documentation_only",
+   "policy_level": "L3",
+   "safe_read": false,
+   "prerequisites": [
+    "Nok drivstoff",
+    "God ventilasjon"
+   ],
+   "risk": "Brann/røyk ved feil",
+   "recovery": "Stopp rutinen",
+   "verification": "documented",
+   "sources": [
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "service-reset",
+   "function": "Service-intervall reset",
+   "ecu": "IPC",
+   "category": "routine",
+   "purpose": "Etter service",
+   "documented_support": [
+    "GAP IIDTool (Advanced)",
+    "JLR SDD"
+   ],
+   "dcx_support": "documentation_only",
+   "policy_level": "L3",
+   "safe_read": false,
+   "prerequisites": [
+    "Service utført"
+   ],
+   "risk": "På DPF-biler nullstilles også motorens oljetellere (påvirker regenerering, GAP-advarsel)",
+   "recovery": "Ingen enkel angring",
+   "verification": "documented",
+   "sources": [
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "battery-reset",
+   "function": "Batteribytte: nullstill batteriovervåking",
+   "ecu": "BCM",
+   "category": "routine",
+   "purpose": "Etter batteribytte",
+   "documented_support": [
+    "GAP IIDTool (Advanced)",
+    "JLR SDD"
+   ],
+   "dcx_support": "documentation_only",
+   "policy_level": "L3",
+   "safe_read": false,
+   "prerequisites": [
+    "Riktig batteritype"
+   ],
+   "risk": "Feil lading ved feil batteritype",
+   "recovery": "Gjenta med riktig type",
+   "verification": "documented",
+   "sources": [
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "hvac-learn",
+   "function": "HVAC: lær aktuatorgrenser",
+   "ecu": "HVAC",
+   "category": "routine",
+   "purpose": "Etter bytte av trinnmotor",
+   "documented_support": [
+    "GAP IIDTool (Advanced)",
+    "JLR SDD"
+   ],
+   "dcx_support": "documentation_only",
+   "policy_level": "L3",
+   "safe_read": false,
+   "prerequisites": [
+    "Tenning på"
+   ],
+   "risk": "Lav",
+   "recovery": "Gjenta rutinen",
+   "verification": "documented",
+   "sources": [
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "vehicle-reset",
+   "function": "Vehicle Reset (myk reset av alle ECU-er)",
+   "ecu": "Alle",
+   "category": "routine",
+   "purpose": "Feilsøking",
+   "documented_support": [
+    "GAP IIDTool (Advanced)",
+    "JLR SDD"
+   ],
+   "dcx_support": "blocked",
+   "policy_level": "L3",
+   "safe_read": false,
+   "prerequisites": [
+    "Bil stillestående"
+   ],
+   "risk": "Kan påvirke systemer under drift",
+   "recovery": "Tenning av/på",
+   "verification": "documented",
+   "sources": [
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "key-add",
+   "function": "Legg til nøkkel",
+   "ecu": "BCM/KVM",
+   "category": "security",
+   "purpose": "Nøkkelprogrammering",
+   "documented_support": [
+    "GAP IIDTool (Advanced, VIN-låst)",
+    "JLR SDD (akkreditert)"
+   ],
+   "dcx_support": "never",
+   "policy_level": "L4",
+   "safe_read": false,
+   "prerequisites": [
+    "Akkreditert verktøy"
+   ],
+   "risk": "Tyverisikring. Utenfor prosjektets mandat.",
+   "recovery": "Forhandler",
+   "verification": "documented",
+   "sources": [
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf",
+    "https://topix.jlrext.com/topix/service/procedure/1700886/ODYSSEY_GENERIC/G4142441/en_US"
+   ],
+   "notes": "Startsperre og tilgangsbeskyttelse skal ikke omgås. Ingen implementasjon planlagt."
+  },
+  {
+   "id": "ccf-edit",
+   "function": "CCF-redigering (konfigurasjon)",
+   "ecu": "CCF-eier (BCM, HYPOTESE) + alle med kopi",
+   "category": "config_write",
+   "purpose": "Aktivere/deaktivere funksjoner (DRL, TPMS, hengerfeste, enheter)",
+   "documented_support": [
+    "GAP IIDTool (Advanced)",
+    "JLR SDD"
+   ],
+   "dcx_support": "documentation_only",
+   "policy_level": "L4",
+   "safe_read": false,
+   "prerequisites": [
+    "Backup av CCF",
+    ">11,5 V stabil spenning",
+    "Motor av",
+    "Tenning av ≥1 min etterpå"
+   ],
+   "risk": "Feil endring kan gjøre bilen ubrukelig ('brick'). Radiominne og vindusinnlæring kan tapes.",
+   "recovery": "Gjenopprett CCF-backup med IIDTool/SDD",
+   "verification": "documented",
+   "sources": [
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf"
+   ],
+   "notes": "DCX leser og dokumenterer bare. Ingen CCF-skriving mot bilen."
+  },
+  {
+   "id": "ecu-flash",
+   "function": "ECU-flash (IPC, TCM)",
+   "ecu": "IPC, TCM",
+   "category": "flash",
+   "purpose": "Programvareoppdatering",
+   "documented_support": [
+    "GAP IIDTool Pro",
+    "JLR SDD"
+   ],
+   "dcx_support": "never",
+   "policy_level": "L4",
+   "safe_read": false,
+   "prerequisites": [
+    "Lader tilkoblet",
+    "Riktig programvare"
+   ],
+   "risk": "Avbrutt flash kan ødelegge modulen",
+   "recovery": "Forhandler",
+   "verification": "documented",
+   "sources": [
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "injector-codes",
+   "function": "Injektorkoder (manuell innlegging)",
+   "ecu": "PCM",
+   "category": "config_write",
+   "purpose": "Etter injektorbytte",
+   "documented_support": [
+    "GAP IIDTool (senere versjoner)",
+    "JLR SDD"
+   ],
+   "dcx_support": "documentation_only",
+   "policy_level": "L4",
+   "safe_read": false,
+   "prerequisites": [
+    "Korrekte koder fra injektorene"
+   ],
+   "risk": "Feil koder gir dårlig forbrenning",
+   "recovery": "Legg inn riktige koder",
+   "verification": "hypothesis",
+   "sources": [
+    "https://www.manualslib.com/manual/3358598/Gap-Diagnostic-Iidtool-Pro-G3.html"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "dpf-regen",
+   "function": "Tvungen DPF-regenerering",
+   "ecu": "PCM",
+   "category": "routine",
+   "purpose": "Sotfilter",
+   "documented_support": [
+    "JLR SDD",
+    "GAP (uklart for L319)"
+   ],
+   "dcx_support": "documentation_only",
+   "policy_level": "L3",
+   "safe_read": false,
+   "prerequisites": [
+    "Motor varm",
+    "Fritt rom",
+    "Nok drivstoff"
+   ],
+   "risk": "Svært høy eksostemperatur. Brannfare.",
+   "recovery": "Avbryt rutinen",
+   "verification": "hypothesis",
+   "sources": [
+    "https://www.fullfatrr.com/forum/post607383.html"
+   ],
+   "notes": ""
+  }
+ ],
+ "legend": {
+  "dcx_support": {
+   "implemented": "Implementert og testet i simulator",
+   "research": "Under forskning i lab; kun lesing",
+   "documentation_only": "Kun dokumentert. Ingen kode som sender dette til bilen.",
+   "blocked": "Blokkert av sikkerhetspolicyen mot bil i v1",
+   "never": "Utenfor mandat. Skal ikke implementeres."
+  },
+  "policy_level": {
+   "L0": "passiv",
+   "L1": "standard lesing",
+   "L2": "produsentlesing",
+   "L3": "service (blokkert mot bil)",
+   "L4": "skriving/flash/sikkerhet (aldri)"
+  }
+ }
+}

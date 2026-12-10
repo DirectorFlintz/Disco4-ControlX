@@ -1,0 +1,240 @@
+[
+ {
+  "target": "vehicle",
+  "tx_id": 2015,
+  "request": "0100",
+  "allowed": true,
+  "level": "L1"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2015,
+  "request": "010C",
+  "allowed": true,
+  "level": "L1"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2015,
+  "request": "03",
+  "allowed": true,
+  "level": "L1"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2015,
+  "request": "0902",
+  "allowed": true,
+  "level": "L1"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2015,
+  "request": "04",
+  "allowed": false,
+  "level": "L3"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2015,
+  "request": "22F190",
+  "allowed": false,
+  "level": "L2"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "22F190",
+  "allowed": true,
+  "level": "L2"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "22F190F188",
+  "allowed": true,
+  "level": "L2"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "22F1",
+  "allowed": false,
+  "level": "BLOCKED"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "1902FF",
+  "allowed": true,
+  "level": "L2"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "1914FF",
+  "allowed": false,
+  "level": "BLOCKED"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "3E80",
+  "allowed": true,
+  "level": "L2"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "3E01",
+  "allowed": false,
+  "level": "BLOCKED"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "1001",
+  "allowed": true,
+  "level": "L2"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "1003",
+  "allowed": false,
+  "level": "L3"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "1002",
+  "allowed": false,
+  "level": "L3"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "2701",
+  "allowed": false,
+  "level": "BLOCKED"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "2EF19000",
+  "allowed": false,
+  "level": "BLOCKED"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "310101FF",
+  "allowed": false,
+  "level": "L3"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "1101",
+  "allowed": false,
+  "level": "L3"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "14FFFFFF",
+  "allowed": false,
+  "level": "L3"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "3401",
+  "allowed": false,
+  "level": "BLOCKED"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "8502",
+  "allowed": false,
+  "level": "BLOCKED"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "2801",
+  "allowed": false,
+  "level": "BLOCKED"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "23",
+  "allowed": false,
+  "level": "BLOCKED"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "AB",
+  "allowed": false,
+  "level": "BLOCKED"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "",
+  "allowed": false,
+  "level": "BLOCKED"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 1696,
+  "request": "22F188",
+  "allowed": false,
+  "level": "L2"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2023,
+  "request": "0105",
+  "allowed": true,
+  "level": "L1"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2024,
+  "request": "0105",
+  "allowed": false,
+  "level": "L1"
+ },
+ {
+  "target": "vehicle",
+  "tx_id": 2016,
+  "request": "0105AABBCCDDEEFF",
+  "allowed": false,
+  "level": "BLOCKED"
+ },
+ {
+  "target": "simulator",
+  "tx_id": 1696,
+  "request": "2701",
+  "allowed": true,
+  "level": "BLOCKED"
+ },
+ {
+  "target": "simulator",
+  "tx_id": 2016,
+  "request": "14FFFFFF",
+  "allowed": true,
+  "level": "L3"
+ },
+ {
+  "target": "bench",
+  "tx_id": 291,
+  "request": "310101",
+  "allowed": true,
+  "level": "L3"
+ }
+]

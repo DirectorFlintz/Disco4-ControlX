@@ -1,0 +1,23 @@
+{
+  "id": "EXP-002",
+  "question": "Hvilke standard OBD mode 01-PID-er støtter ECM på min D4 2016, og svarer TCM på funksjonell 0x7DF?",
+  "hypothesis": "ECM (7E0/7E8) svarer på 0100/0120/0140/0160 med en støttemaske som inkluderer minst 04, 05, 0B, 0C, 0D, 0F, 10 og 42. TCM (7E1/7E9) svarer kanskje på funksjonelle forespørsler.",
+  "environment": "vehicle-read",
+  "procedure": [
+    "Tenning på, motor av. Appen: Live → PID-velger → «Finn støttede PID-er» (sender 0100, 0120, 0140, 0160 til 0x7DF).",
+    "Les 0902 (VIN) og 0901/0904 (kalibrerings-ID) – alle er L1 i policyen.",
+    "Start motor. Les støttede PID-er i 2 min og lagre økten.",
+    "Noter hvilke moduler (7E8–7EF) som svarer, og eventuelle negative svar.",
+    "Oppdater data/obd_pids.json: vehicle_support for hver PID, med henvisning til denne eksperimentposten."
+  ],
+  "expected": "Støttemaske per svarende modul. PID-er som støttes får vehicle_support 'supported' og verification 'verified'.",
+  "safety_level": "L1",
+  "status": "planned",
+  "observations": [],
+  "conclusion": "",
+  "sources": [
+    "SAE J1979 / ISO 15031-5 (mode 01 og 09)",
+    "data/obd_pids.json"
+  ],
+  "created": "2026-12-10"
+}

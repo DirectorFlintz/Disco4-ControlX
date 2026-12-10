@@ -1,0 +1,264 @@
+# Utviklingsrapport – Discovery Control X
+
+**Dato:** 10. desember 2026
+**Kjøretøy:** Land Rover Discovery 4 (L319), 2016, 3.0 TDV6 306DT, EU, venstreratt
+**Status:** Fase 1 – prototype og lab. Ingenting er testet mot bilen ennå.
+
+---
+
+## 1. Kort oppsummert
+
+Systemet består av tre deler. Alle tre bruker den samme protokollen og den samme sikkerhetspolicyen.
+
+| Del | Status | Testet |
+|---|---|---|
+| iPhone-app (SwiftUI, iOS 18+) | Alle hovedvisninger virker mot innebygd simulator | Bygget i Xcode 27.2 og kjørt i iOS-simulatoren (iPhone 18 Pro). 50 enhetstester i DCXKit |
+| ESP32-C6-gateway (fastvare) | Portabel kjerne ferdig. ESP-IDF-delen er skrevet, men ikke kompilert | 211 sjekker i C-kjernen (clang, ASan, UBSan, `-Werror`) |
+| Forskningslab (Python) | Virtuell buss, simulerte ECU-er, emulator, analyse, fuzzing og AI | 78 tester |
+
+**Ingen data er verifisert på bilen.** Alt som gjelder bilen spesifikt, er merket *Sannsynlig* eller *Hypotese* til eksperimentene EXP-001 og EXP-002 er gjennomført.
+
+![Oversikt i simulator](skjermbilde-oversikt.png)
+
+---
+
+## 2. Verifisert
+
+| Hva | Nivå | Grunnlag |
+|---|---|---|
+| OBD-II mode 01/03/07/09/0A, PID-skalering og DTC-format | Standard | SAE J1979, J2012, ISO 15031 |
+| UDS 0x19, 0x22, 0x3E og negative svar | Standard | ISO 14229 |
+| ISO-TP-segmentering, flytkontroll og 7F xx 78 | Standard | ISO 15765-2 |
+| To CAN-busser på OBD-kontakten (HS 6/14, MS 3/11) og CCP til ECM (12/13) | Dokumentert for MY2011 | JLR-koblingsskjema L319 MY2011 |
+| IIDTool-funksjoner for L319-10 | Dokumentert | GAP-manual V21 / firmware V3.0 |
+| ESP-IDF v6.1 TWAI-API for ESP32-C6 | Dokumentert | docs.espressif.com (release-v6.1) |
+| Egen protokoll DCX Link v1 | Verifisert i kode | Delte testvektorer passerer i Python, C og Swift |
+
+**Ikke verifisert på bilen:**
+- diagnose-ID-er
+- støttede PID-er
+- busstrafikk
+- MS-CAN-tilgang via OBD-kontakten
+- om bilen har en gateway som filtrerer trafikk
+
+---
+
+## 3. Implementert
+
+### 3.1 iPhone-app
+
+| Visning | Innhold |
+|---|---|
+| Oversikt | Tilkoblingsstatus, VIN, nøkkeltall, siste feilkoder, simulatorbanner |
+| Live | Grafer (Swift Charts) per PID, PID-velger, «Finn støttede PID-er», verifiseringsmerke per verdi |
+| Diagnose | Leser feilkoder fra alle moduler, grupperer per modul og dekoder statusbiter. Viser også kommunikasjonslogg og policy. Sletting er blokkert |
+| AI-mekaniker | Funn med bevis, neste steg, kilder og usikkerhet. Lokal kunnskapsbase og valgfri Claude-forklaring. VIN deles ikke som standard |
+| ECU-utforsker | 39 moduler, busser og policybeslutning per modul. Identifikasjon (22 F1xx) bare der policyen tillater det |
+| Funksjonsmatrise | 24 funksjoner etter mønster fra IIDTool og SDD, med DCX-status og policynivå |
+| Konfigurasjon (CCF) | Bare dokumentasjon |
+| CAN-forskning | Opptak, ID-statistikk, telleverk- og sjekksum-hypoteser, korrelasjon mot turtall, candump-eksport |
+| Vedlikehold og rapporter | Servicelogg (SwiftData) og skanningsrapport som Markdown |
+| Tilkobling og innstillinger | Simulator, TCP-emulator, ELM327 over BLE og DCX-gateway over BLE. Glem enhet. Nøkler i Keychain |
+
+![AI-mekaniker](skjermbilde-mekaniker.png) ![Live data](skjermbilde-live.png)
+
+### 3.2 DCXKit (Swift Package)
+
+- **DCXCore:**
+  - CAN-rammer og ISO-TP
+  - OBD-II- og UDS-dekoding
+  - policy (default deny)
+  - DCX Link-rammer, fragmentering og autentisering
+  - simulert bil
+  - diagnosemotor
+  - kunnskapsbase (BM25)
+  - AI-mekaniker og Claude-klient
+  - CAN-analyse
+- **DCXTransport:**
+  - `VehicleLink`-abstraksjon
+  - BLE-kanal med gjenoppretting, statebevaring og `forgetDevice()`
+  - ELM327-driver
+  - TCP-kanal
+  - DCX Link-klient
+  - kommandolinjeverktøyet `dcx-gateway-emu`
+
+### 3.3 ESP32-C6-gateway
+
+- `components/dcx_core` (portabel C, ingen ESP-avhengigheter):
+  - rammer, CRC-16 og fragmentering
+  - SHA-256 og HMAC
+  - policy
+  - ISO-TP-klient
+  - gatewayens tilstandsmaskin
+  - RAM-logg på 4096 rammer
+- `main/`:
+  - TWAI-drivere for HS 500k og MS 125k. Begge starter listen-only.
+  - NimBLE GATT-server med LE Secure Connections og bonding
+  - batteri- og temperaturmåling
+  - parkeringslogikk
+  - PSK fra egen NVS-partisjon
+- Sikkerhet i fastvaren:
+  - Det går ikke å sende på bussen uten en autentisert klient i DIAG_READ.
+  - Gatewayen sender ikke når bussen er stille (bilen sover).
+  - Hver forespørsel går gjennom bilpolicyen.
+  - Gatewayen faller tilbake til PASSIVE når klienten kobler fra.
+- `firmware/tools/make_psk.py` lager nøkkelen og NVS-filen.
+
+### 3.4 Forskningslab
+
+- `dcxlab demo | serve | capture | analyze | fuzz | vectors | kb | ask`
+- Simulerte ECU-er:
+  - ECM og TCM med OBD og UDS
+  - fire andre moduler som svarer på UDS
+  - kringkasting av periodiske rammer
+  - injiserte feilkoder
+- AI:
+  - BM25-kunnskapsbase over 254 dokumenter fra data og rapporter
+  - anomalideteksjon (utenfor område, brå endring, fastlåst verdi)
+  - mekaniker med samme regler som i appen
+  - valgfri Claude-forklaring (`claude-opus-5-5`)
+- Hver byte-sekvens i et AI-svar sjekkes mot bilpolicyen og merkes hvis den er blokkert. Ingen kode sender AI-tekst til bilen. En test sjekker at AI-pakken ikke importerer transport.
+
+### 3.5 Prosjekt-skills (`.claude/skills/`)
+
+| Skill | Bruk |
+|---|---|
+| `d4-diag-research` | Legge inn eller kontrollere fakta om bilen, med kilde og verifiseringsnivå |
+| `dcx-can-lab` | Kjøre lab, emulator, analyse, fuzzing og alle testsuiter |
+| `dcx-safety-review` | Sjekkliste for endringer i policy, transport, fastvare, AI og data |
+
+---
+
+## 4. Testet
+
+| Suite | Resultat | Kommando |
+|---|---|---|
+| Python-lab | 78 tester OK | `cd lab && python3 -m unittest discover -s tests` |
+| C-kjerne (ASan/UBSan) | 211 sjekker, 0 feil | `make -C firmware/host-tests` |
+| DCXKit | 50 tester OK (38 + 12) | `cd ios/Packages/DCXKit && swift test` |
+| iOS-app | BUILD SUCCEEDED | `xcodebuild … -scheme DiscoveryControlX` |
+| Manuell test i simulator | Oversikt, Live, Diagnose, Mekaniker og ECU-utforsker virker mot simulert bil | Skjermbilder i `docs/` |
+
+**Viktige sikkerhetstester:**
+- Policyvektorene er like i alle tre språk.
+- Et sveip over alle UDS-tjenester bekrefter at bare lesing er tillatt mot bil.
+- Fire forbudte forespørsler gir ingen CAN-sending fra gatewayen.
+- Diagnose når bussen er stille gir ingen sending.
+- Feil nøkkel og gjentatt AUTH blir avvist.
+- Gatewayen faller tilbake til PASSIVE ved frakobling.
+- AI-svar som foreslår `31 01 FF 00` blir merket med L3.
+
+**Ikke testet:**
+- ESP-IDF-bygg og fastvare på maskinvare
+- BLE mot ekte gateway eller ELM327-adapter
+- TCP-emulatoren mot appen (koden finnes, men ikke kjørt i denne økten)
+- Claude API med ekte nøkkel (bare testet med falsk SDK)
+- alt mot bilen
+
+---
+
+## 5. Usikkert
+
+| Spørsmål | Hvorfor det betyr noe | Neste steg |
+|---|---|---|
+| Gir OBD-kontakten full HS-CAN-trafikk, eller filtrerer en gateway? | Passiv analyse kan være umulig fra OBD | EXP-001 |
+| Hvilke diagnose-ID-er har MY2016 diesel? ID-ene kommer fra LR4 bensin (US) | ECU-utforskeren bruker dem | EXP-002, deretter 22 F1xx på verifiserte ID-er |
+| Når kan MS-CAN nås fra OBD pinne 3/11, og med hvilken adapter? | Komfortmoduler (BCM, HVAC, dører) | Motstandsmåling og passiv lytting med gateway eller MX+ |
+| Hvilke PID-er støtter 306DT-ECM-en, også DPF (7A/7B/7C/8B)? | DPF-overvåking | EXP-002 |
+| Hvilken modul kringkaster CCF? | Kun dokumentasjon nå | Passiv logg + GAP-dokumentasjon |
+| Bruker bilen smartlading? | Spenningsterskler for parkering | Logg spenning over flere turer |
+| Stemmer ESP-IDF-koden med v6.1 i detalj, særlig NimBLE- og ADC-kall? | Koden er ikke kompilert | Installer ESP-IDF og bygg |
+| Hvilestrøm for gatewayen | Krav: ≤ 1 mA ved parkering | Mål på benk |
+
+---
+
+## 6. Maskinvarebehov
+
+**Fase 1 (nå, uten lodding):**
+- En BLE OBD-adapter:
+  - **vLinker MC+** når MS-CAN trengs
+  - **OBDLink CX** for bare HS-CAN
+- **CANable 2.0** med SavvyCAN på Mac for passiv lytting på benk og verifisering av listen-only.
+- Batterilader eller stabil strømforsyning ved lange økter.
+
+**Fase 2 (egen gateway):**
+
+| Komponent | Valg |
+|---|---|
+| MCU | ESP32-C6-WROOM-1-N8 (devkit for benk) |
+| Transceiver | 2 × TCAN1042HGV-Q1 |
+| Strøm | LMR36506-Q1 (3,3 V), TPS7B81-Q1 (5 V med EN) |
+| Vern | Sikring, revers-vern, SMCJ26A TVS, CAN-ESD-dioder |
+| Måleutstyr | µA-meter, strømbegrenset labbforsyning |
+
+Detaljer: [hardware/README.md](../hardware/README.md). Ingenting skal i bilen før hvilestrøm, vekking og vern er målt.
+
+---
+
+## 7. Isolerte eksperimenter
+
+Eksperimentene ligger i `lab/experiments/`. De følger arbeidsflyten spørsmål → hypotese → eksperiment → observasjon.
+
+| ID | Miljø | Nivå | Spørsmål |
+|---|---|---|---|
+| EXP-001 | vehicle-passive | L0 | Hvilke CAN-ID-er går på HS-CAN, med hvilken periode? |
+| EXP-002 | vehicle-read | L1 | Hvilke mode 01-PID-er støtter ECM, og hvilke moduler svarer på 0x7DF? |
+
+I labben (allerede gjort):
+- fuzzing av egne parsere (DCX Link, ISO-TP, OBD/UDS-dekoding) og av simulatoren
+- syntetiske CAN-opptak med telleverk og sjekksum, med analyse som finner dem som hypoteser
+
+**Merk:** Forskningsrapport 01 foreslår en begrenset ID-skanning (0x700–0x7F7 med 3E 00). Policy v1 tillater ikke det mot uverifiserte adresser. Skanningen krever en egen beslutning og en egen policyutvidelse med testvektorer.
+
+---
+
+## 8. Sammenligning med GAP IIDTool
+
+IIDTool er brukt som funksjonell inspirasjon. DCX kopierer ingen protokoll eller kode.
+
+| IIDTool-funksjon | DCX nå |
+|---|---|
+| Feilkoder alle systemer | Implementert. Lesing fra alle moduler som svarer. Sletting er blokkert |
+| Live data | Implementert for standard PID-er. Produsentdata er under forskning (L2-lesing) |
+| ECU-info | Implementert (22 F1xx) bare på verifiserte adresser |
+| EAS-høyde, kalibrering og servicemodus | Bare dokumentasjon (L3/L4) |
+| EPB-service, servicereset, batteribytte | Bare dokumentasjon (L3) |
+| CCF-redigering | Bare dokumentasjon (L4). Skal ikke skrives |
+| ECU-flash, nøkler | Aldri |
+| BLE-app på iPhone | Implementert (Core Bluetooth, egen gateway eller ELM327) |
+| — | **I tillegg:** passiv CAN-forskning, AI-mekaniker med kilder, lab med simulator, anomalideteksjon og vedlikeholdslogg |
+
+---
+
+## 9. Prioriteringer
+
+1. **Kjør EXP-002 med kommersiell adapter.** Les VIN, PID-støtte og feilkoder (bare L1). Oppdater `data/obd_pids.json`.
+2. **Kjør EXP-001 med CANable eller adapter i monitor-modus.** Dette avklarer om OBD-kontakten gir rå trafikk.
+3. **Installer ESP-IDF v6.1 og bygg fastvaren.** Rett API-avvik. Kjør vertstestene igjen.
+4. **Sett opp gatewayen på benk** mot CANable og simulator. Mål listen-only, autentisering og hvilestrøm. Lag slcan-broen mellom `dcxlab` og CANable.
+5. **Verifiser diagnose-ID-er** med 22 F1xx. Flytt hver ID fra *Sannsynlig* til *Verifisert* i ECU-matrisen bare med lagret logg.
+6. **Produsentdata (L2):** Finn DID-er for DPF-sot og luftfjæringshøyde ved å logge IIDTool passivt, hvis du har tilgang til IIDTool.
+7. **Prototype av kretskort (rev A)** etter benkmålinger.
+8. **TestFlight-bygg** når BLE er verifisert mot ekte maskinvare.
+
+---
+
+## 10. Hvordan kjøre
+
+```bash
+cd lab && python3 -m dcxlab demo
+cd lab && python3 -m dcxlab serve          # deretter Mer → Tilkobling → «Gateway-emulator (TCP)» i appen
+cd lab && python3 -m dcxlab ask "Hva betyr P2002?"
+make -C firmware/host-tests
+open ios/DiscoveryControlX.xcodeproj
+```
+
+For Claude-forklaringer i labben:
+
+```bash
+pip install anthropic
+ant auth login   # eller sett ANTHROPIC_API_KEY
+python3 -m dcxlab ask "Hvorfor får jeg P0087?" --llm
+```
+
+I appen legger du API-nøkkelen inn under Mer → Innstillinger. Den lagres i Keychain.

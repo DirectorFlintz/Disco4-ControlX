@@ -1,0 +1,76 @@
+# DCX-gateway – fastvare for ESP32-C6
+
+Fastvaren gjør ESP32-C6 til en BLE-gateway mellom iPhone-appen og bilens CAN-busser. Den bruker protokollen DCX Link v1 (`spec/dcx-link-v1.md`).
+
+## Status
+
+| Del | Status |
+|---|---|
+| `components/dcx_core` (protokoll, policy, ISO-TP, gateway-tilstandsmaskin, SHA-256/HMAC) | Implementert. Testet på vertsmaskin med clang, ASan og UBSan (211 sjekker). |
+| `main/` (TWAI, NimBLE, strøm, nøkler) | Skrevet mot ESP-IDF v6.1-API-et. **Ikke kompilert her**, fordi ESP-IDF ikke er installert. Må bygges og testes på benk. |
+| Maskinvare | Se `hardware/README.md`. Kretsen er ikke laget. |
+
+## Sikkerhet i fastvaren
+
+- Begge CAN-kontrollere starter i **listen-only**. Da sender ikke gatewayen ACK, feilrammer eller noe annet.
+- HS-CAN går over i normal modus bare når en autentisert klient velger `DIAG_READ`.
+- Mister gatewayen klienten, går den tilbake til listen-only.
+- Hver forespørsel går gjennom `dcx_policy_evaluate()` med bilprofilen. Policyen er den samme som i Python og Swift, og testvektorene bekrefter det.
+- Disse sendes aldri til bilen:
+  - skriving
+  - SecurityAccess
+  - programmering
+  - sletting av feilkoder
+  - rutiner
+  - kommunikasjonskontroll
+  - ukjente tjenester
+- Mot bil er diagnose begrenset til HS-CAN (buss 0).
+- Gatewayen sender ingenting hvis den ikke har sett trafikk på bussen de siste 2 sekundene. Da sover bilen trolig, og en sending kan vekke nettverket.
+- Autentisering skjer med HMAC-SHA256 over nonces og en PSK på 32 byte. Hver HELLO gir ett forsøk. Etter 5 feil stenges autentisering i 30 sekunder.
+- BLE krever kryptert link (LE Secure Connections med bonding) før skriving til RX-karakteristikken.
+- Benkbygg (`CONFIG_DCX_BENCH_BUILD`) slipper gjennom alle tjenester, men bare når benk-jumperen er satt. Uten jumperen gjelder bilprofilen. Benkbygg annonserer seg som `DCX-BENCH-xxxx` og skal aldri monteres i bil.
+
+## Vertstester (uten ESP-IDF)
+
+```bash
+make -C firmware/host-tests
+```
+
+`test_vectors.h` genereres fra Python-referansen:
+
+```bash
+cd lab && python3 -m dcxlab vectors
+```
+
+## Bygg for ESP32-C6
+
+Krever ESP-IDF v6.1.x. Installasjonen er ikke gjort på denne maskinen.
+
+```bash
+cd firmware/dcx-gateway
+idf.py set-target esp32c6
+idf.py menuconfig   # DCX gateway: pinner, spenningsdeler, terskler
+idf.py build flash monitor
+```
+
+## Nøkkel (PSK)
+
+```bash
+python3 firmware/tools/make_psk.py
+```
+
+Skriptet skriver ut kommandoene som lager og flasher partisjonen `dcxkeys`. Legg samme nøkkel inn i appen under Mer → Innstillinger. Uten nøkkel feiler all autentisering i bilbygg. Før gatewayen monteres i bil skal flash-kryptering og NVS-kryptering være på. Uten dem kan nøkkelen leses ut fysisk.
+
+## Logging
+
+- Rammer fra passiv lytting havner i en ringbuffer i RAM på 4096 rammer. Bufferen synkes med `LOG_SYNC` når telefonen kobler til igjen.
+- Flash-logging er bevisst ikke slått på. 2000 rammer/s til en 1 MB-partisjon ville slitt ut flash på uker.
+- Lengre logging bør gå til SD-kort eller FRAM (maskinvarerevisjon B).
+
+## Gjenstår før bruk i bil
+
+1. Bygg og flash med ESP-IDF v6.1, og rett eventuelle API-avvik.
+2. Test på benk mot CANable og simulator (slcan-bro må lages), og deretter mot en ekte modul på benk.
+3. Mål hvilestrøm (mål ≤ 1 mA), vekking og spenningsterskler.
+4. Slå på flash-kryptering og Secure Boot v2.
+5. Først da: passiv lytting i bil, med strømforsyning via sikring. Diagnoselesing kommer senere, etter verifisering.

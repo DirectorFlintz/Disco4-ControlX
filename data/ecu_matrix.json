@@ -1,0 +1,741 @@
+{
+ "vehicle": {
+  "model": "Land Rover Discovery 4 (L319)",
+  "model_year": 2016,
+  "engine": "3.0 TDV6 (306DT)",
+  "market": "Norge/EU",
+  "steering": "LHD",
+  "drive": "4WD"
+ },
+ "buses": [
+  {
+   "name": "HS CAN",
+   "obd_pins": [
+    6,
+    14
+   ],
+   "bitrate_kbps": 500,
+   "verification": "probable",
+   "notes": "Pinne 6/14 dokumentert for MY2011; bitrate dokumentert for D3, sannsynlig for D4."
+  },
+  {
+   "name": "MS CAN",
+   "obd_pins": [
+    3,
+    11
+   ],
+   "bitrate_kbps": 125,
+   "verification": "probable",
+   "notes": "Pinne 3/11 dokumentert for MY2011. Vanlige ELM327-kloner er ikke koblet hit."
+  },
+  {
+   "name": "CCP CAN",
+   "obd_pins": [
+    12,
+    13
+   ],
+   "bitrate_kbps": null,
+   "verification": "documented",
+   "notes": "Direkte til ECM (MY2011-skjema). Formål og bitrate ukjent. Ikke i bruk i DCX."
+  },
+  {
+   "name": "MOST",
+   "obd_pins": [],
+   "bitrate_kbps": 24000,
+   "verification": "probable",
+   "notes": "Optisk infotainmentbuss. Ikke tilgjengelig fra OBD."
+  },
+  {
+   "name": "LIN",
+   "obd_pins": [],
+   "bitrate_kbps": 9.6,
+   "verification": "probable",
+   "notes": "Lokale underbusser. Ikke tilgjengelig fra OBD."
+  }
+ ],
+ "modules": [
+  {
+   "acronym": "ECM",
+   "name": "Engine Control Module (D131), diesel 3.0 TDV6 306DT (GAP: PCM - Engine Diesel 3.0L)",
+   "purpose": "Motorstyring, lovpålagt EOBD, DPF/EGR/turbo-styring",
+   "bus": "HS CAN (OBD pinne 6/14); i tillegg egen CCP CAN til OBD pinne 12/13",
+   "bitrate_kbps": 500,
+   "diag_protocol": "EOBD/SAE J1979 over ISO 15765-4 (11-bit) + UDS (ISO 14229) over ISO 15765-2",
+   "request_id": 2016,
+   "response_id": 2024,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://github.com/mwvolo/Land-Rover-LR4",
+    "https://www.disco3.co.uk/forum/topic102801.html",
+    "https://en.wikipedia.org/wiki/OBD-II_PIDs",
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://www.gap-diagnostic.com/products/iidtool/"
+   ],
+   "notes": "ID-paret er observert på 2016 LR4 med 3.0 bensin (AJ126, US), ikke på diesel. 0x7E0/0x7E8 er også standard ISO 15765-4-adresse for ECM, og FL2-listen bruker samme. Funksjonell OBD-request går til 0x7DF. Busstilkobling HS CAN og CCP CAN pinne 12/13 (C0635L-54/-41) er DOKUMENTERT for D4 MY2011. Produsent-DID-er og skalering for diesel er UKJENT. GAP live-verdier for 3.0 diesel inkluderer DPF Diff Pressure, DPF Remaining Volume, EGT, EGR, rail pressure, oljefortynning."
+  },
+  {
+   "acronym": "TCM",
+   "name": "Transmission Control Module and Control Valve Body (D306)",
+   "purpose": "Automatgir-styring",
+   "bus": "HS CAN",
+   "bitrate_kbps": 500,
+   "diag_protocol": "UDS (ISO 14229) over ISO 15765-2, 11-bit",
+   "request_id": 2017,
+   "response_id": 2025,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://github.com/mwvolo/Land-Rover-LR4",
+    "https://www.disco3.co.uk/forum/topic102801.html",
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf"
+   ],
+   "notes": "ID observert på 2016 LR4 (ZF 8HP70, bensin). FL2-listen bruker også 0x7E1 for girkasse. Leder fra OBD pinne 8 går til TCM i MY2011-skjemaet (funksjon UKJENT). Om prosjektbilen har 8-trinns ZF er HYPOTESE. Produsent-DID-er på TCM ligger med offset +0x1000 i LR4-kilden (HYPOTESE for diesel)."
+  },
+  {
+   "acronym": "ABS",
+   "name": "Anti-lock Brake System / DSC module (D277)",
+   "purpose": "ABS, stabilitetskontroll, hjulhastigheter",
+   "bus": "HS CAN",
+   "bitrate_kbps": 500,
+   "diag_protocol": "UDS (ISO 14229) over ISO 15765-2, 11-bit",
+   "request_id": 1888,
+   "response_id": 1896,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://github.com/mwvolo/Land-Rover-LR4",
+    "https://www.disco3.co.uk/forum/topic102801.html",
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf"
+   ],
+   "notes": "LR4-kilden kaller tilordningen 'probable', basert på delenummer CH32-14C227-AB fra 22 F1 91 og én ekstern skannrapport. FL2-listen bruker 0x760 for ABS. Leder fra OBD pinne 9 går til ABS-modulen (C0506L-17) i MY2011-skjemaet (funksjon UKJENT). IIDTool har kalibrering av yaw rate-sensor for L319-10."
+  },
+  {
+   "acronym": "HCM",
+   "name": "Headlamp Control Module / AFS control module (D276)",
+   "purpose": "Adaptive frontlys og lyktenivåregulering",
+   "bus": "HS CAN",
+   "bitrate_kbps": 500,
+   "diag_protocol": "UDS (ISO 14229) over ISO 15765-2, 11-bit",
+   "request_id": 1844,
+   "response_id": 1852,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://github.com/mwvolo/Land-Rover-LR4",
+    "https://www.disco3.co.uk/forum/topic102801.html",
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf"
+   ],
+   "notes": "LR4-kilden identifiserte modulen via delenummer EX53-14C243-AB (Hella 14C243). FL2-listen: 0x734 = Light Control. MY2011-skjemaet kaller modulen 'AFS control module (D276)'; GAP bruker HCM. AFS-lyktene er koblet med LIN."
+  },
+  {
+   "acronym": "RLM",
+   "name": "Air suspension module (D199), EAS",
+   "purpose": "Elektronisk luftfjæring, høyde og nivå",
+   "bus": "HS CAN",
+   "bitrate_kbps": 500,
+   "diag_protocol": "UDS (ISO 14229) over ISO 15765-2, 11-bit",
+   "request_id": 2003,
+   "response_id": 2011,
+   "verification": "hypothesis",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://github.com/mwvolo/Land-Rover-LR4",
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://www.gap-diagnostic.com/products/iidtool/",
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf"
+   ],
+   "notes": "Én kilde (2016 LR4), men data stemmer godt: DID-er 0x3B03-0x3B06 gir lufttrykk per hjørne, 0x3B71/0x3B72 høydesensorer. Busstilkobling DOKUMENTERT for MY2011. IIDTool-funksjoner: høydejustering, sensorkalibrering, EAS-servicerutiner."
+  },
+  {
+   "acronym": "GSM",
+   "name": "Gear Shift Module (girvelger)",
+   "purpose": "Roterende girvelger",
+   "bus": "HS CAN",
+   "bitrate_kbps": 500,
+   "diag_protocol": "UDS (ISO 14229) over ISO 15765-2, 11-bit",
+   "request_id": 1842,
+   "response_id": 1850,
+   "verification": "hypothesis",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://github.com/mwvolo/Land-Rover-LR4",
+    "https://www.gap-diagnostic.com/products/iidtool/"
+   ],
+   "notes": "Én kilde (2016 LR4): DID 0xD928 gir girposisjon (0 P, 1 R, 2 N, 3 D, 7 Sport). Busstilhørighet antatt ut fra at kilden når modulen via OBD. Ikke funnet som egen node i MY2011-skjemaets HS CAN-liste. GAP lister GSM-Gear Shift."
+  },
+  {
+   "acronym": "RDCM",
+   "name": "Rear Differential Control Module (D283)",
+   "purpose": "Elektronisk låsbar bakre differensial",
+   "bus": "HS CAN",
+   "bitrate_kbps": 500,
+   "diag_protocol": "UDS (ISO 14229) over ISO 15765-2, 11-bit",
+   "request_id": 1941,
+   "response_id": 1949,
+   "verification": "hypothesis",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://github.com/mwvolo/Land-Rover-LR4",
+    "https://www.disco3.co.uk/forum/topic102801.html",
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf"
+   ],
+   "notes": "Én kilde (2016 LR4): DID 0x1E8A = differensialoljetemperatur. På FL2 brukes 0x795 for Haldex (analog drivlinjemodul). Om prosjektbilen har låsbar bakre differensial er UKJENT."
+  },
+  {
+   "acronym": "TCCM",
+   "name": "Transfer box control module (D204)",
+   "purpose": "Overføringskasse (høy/lav, senterdifferensial)",
+   "bus": "HS CAN",
+   "bitrate_kbps": 500,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://www.gap-diagnostic.com/products/iidtool/"
+   ],
+   "notes": "Busstilkobling DOKUMENTERT for MY2011. Diagnose-ID ikke funnet. Kandidat blant uidentifiserte ID-er (f.eks. 0x716) er ikke undersøkt. Protokoll trolig UDS (HYPOTESE)."
+  },
+  {
+   "acronym": "SASM",
+   "name": "Steering angle sensor module (T274)",
+   "purpose": "Rattvinkel til ABS/DSC og AFS",
+   "bus": "HS CAN",
+   "bitrate_kbps": 500,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://www.disco3.co.uk/forum/topic102801.html"
+   ],
+   "notes": "Busstilkobling DOKUMENTERT for MY2011. På FL2 er 0x797 Steering Angle Sensor; 0x797/0x79F svarer på 2016 LR4 men er uidentifisert. Tilordningen til D4 er HYPOTESE og derfor ikke ført som ID her."
+  },
+  {
+   "acronym": "IPC",
+   "name": "Instrument cluster (D107)",
+   "purpose": "Instrumentpanel, servicetellere, mulig gateway HS/MS",
+   "bus": "HS CAN + MS CAN",
+   "bitrate_kbps": null,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://workshop-manuals.com/landrover/range_rover_(lm)/v8-4.4l/body_and_frame/body_control_systems/system_information/diagrams/page_6798/",
+    "https://www.disco3.co.uk/forum/topic102801.html",
+    "https://github.com/mwvolo/Land-Rover-LR4",
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf"
+   ],
+   "notes": "Koblet til begge bussene og har termineringsmotstand på MS CAN i MY2011-skjemaet (DOKUMENTERT for MY2011). Bitrate 500 (HS) / 125 (MS). Gateway-funksjon er HYPOTESE (dokumentert bare for Range Rover LM). FL2 bruker 0x720 for instrumenter på MS CAN; 2016 LR4 har 0x761/0x769 merket 'Body / instrument'. Ingen av dem er bekreftet for D4. IIDTool: service-reset, konfig, flash."
+  },
+  {
+   "acronym": "BCM",
+   "name": "Body Control Module (D207) i Central Junction Box (P101)",
+   "purpose": "Karosserifunksjoner, nøkler, batteriovervåking; trolig CCF-kringkaster",
+   "bus": "HS CAN + MS CAN",
+   "bitrate_kbps": null,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://www.gap-diagnostic.com/products/iidtool/",
+    "https://www.disco3.co.uk/forum/topic102801.html",
+    "https://github.com/mwvolo/Land-Rover-LR4"
+   ],
+   "notes": "CJB er koblet til HS CAN (C0584L-9/10) og MS CAN (med termineringsmotstand) i MY2011-skjemaet. Bitrate 500 (HS) / 125 (MS). GAP lister BCM live-verdier 'HSCAN CCF Msg Frequency' og 'MSCAN CCF Msg Frequency' (tyder på CCF-kringkasting, HYPOTESE). FL2: 0x726 = Central Junction Box; 2016 LR4: 0x726/0x72E returnerer VIN. Tilordning til D4 BCM er HYPOTESE. CJB har LIN til bl.a. keyless, takluke og start/stop-bryter."
+  },
+  {
+   "acronym": "PBM",
+   "name": "Parking brake module (D278), EPB",
+   "purpose": "Elektrisk parkeringsbrems",
+   "bus": "HS CAN",
+   "bitrate_kbps": 500,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf"
+   ],
+   "notes": "Busstilkobling og termineringsmotstand DOKUMENTERT for MY2011. IIDTool: kalibrering av akselerometer, Unjam, service-posisjon. Diagnose-ID UKJENT."
+  },
+  {
+   "acronym": "OCS",
+   "name": "Seat occupancy module (D274)",
+   "purpose": "Setebelastning passasjersete (airbag)",
+   "bus": "HS CAN",
+   "bitrate_kbps": 500,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://www.disco3.co.uk/forum/topic102801.html"
+   ],
+   "notes": "Busstilkobling DOKUMENTERT for MY2011. FL2 bruker 0x765 for Occupant Sensor; ikke bekreftet for D4."
+  },
+  {
+   "acronym": "RCM",
+   "name": "Restraints Control Module (D171), airbag",
+   "purpose": "Airbag og beltestrammere",
+   "bus": "HS CAN",
+   "bitrate_kbps": 500,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://www.disco3.co.uk/forum/topic102801.html",
+    "https://www.gap-diagnostic.com/products/iidtool/"
+   ],
+   "notes": "Busstilkobling DOKUMENTERT for MY2011. FL2: 0x737 = Airbag; 0x737/0x73F svarer på 2016 LR4, uidentifisert. Tilordning til D4 er HYPOTESE. GAP-konfig: belte-påminner."
+  },
+  {
+   "acronym": "ATCM",
+   "name": "Terrain Response (bryter S380 / midtkonsollens bryterpanel S350)",
+   "purpose": "Terrengprogramvalg",
+   "bus": "HS CAN",
+   "bitrate_kbps": 500,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://www.gap-diagnostic.com/products/iidtool/",
+    "https://www.disco3.co.uk/forum/topic102801.html"
+   ],
+   "notes": "Bryterpanelet er koblet til HS CAN i MY2011-skjemaet. GAP lister ATCM-Terrain Response. FL2: 0x792 = Terrain Response; 0x792/0x79A svarer på 2016 LR4 med tellere i DID 0x2A32-0x2A3C, uidentifisert. Tilordning til D4 er HYPOTESE."
+  },
+  {
+   "acronym": null,
+   "name": "Steering column lock module (D401)",
+   "purpose": "Elektrisk rattlås",
+   "bus": "HS CAN",
+   "bitrate_kbps": 500,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf"
+   ],
+   "notes": "Busstilkobling DOKUMENTERT for MY2011. JLR-forkortelse ikke funnet i lest kilde."
+  },
+  {
+   "acronym": "CCM",
+   "name": "Cruise Control Module (ACC, variantavhengig)",
+   "purpose": "Adaptiv cruisekontroll",
+   "bus": "HS CAN",
+   "bitrate_kbps": 500,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "hypothesis",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://www.gap-diagnostic.com/products/iidtool/"
+   ],
+   "notes": "ACC-varianter nevnes i HS CAN-skjemaet for MY2011. GAP lister CCM-Cruise Control. Om prosjektbilen har ACC er UKJENT."
+  },
+  {
+   "acronym": "GWM",
+   "name": "Gateway Module",
+   "purpose": "Gateway mellom nettverk (detaljer UKJENT)",
+   "bus": null,
+   "bitrate_kbps": null,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://static.nhtsa.gov/odi/tsbs/2014/SB-10064812-6903.pdf",
+    "https://www.gap-diagnostic.com/products/iidtool/",
+    "https://www.disco3.co.uk/forum/topic191301-15.html",
+    "https://static.nhtsa.gov/odi/tsbs/2014/MC-10213987-9999.pdf"
+   ],
+   "notes": "JLR SGI14-44 (DOKUMENTERT): noen 2014MY LR4 (VIN EA699716-EA726592) med DBJB lagrer DTC B1404-13 og B1479-72 i GateWay Module; SDD-prosedyre 'Configure GateWay module'. GAP-tabell og forum (2014 D4-skanning) lister GWM. Plassering, busser og om den filtrerer OBD-trafikk er UKJENT. SDD DVD139-04 GWM-oppdatering gjelder L405/L494/L538, ikke L319."
+  },
+  {
+   "acronym": "AHCM",
+   "name": "Fuel fired booster heater (H115), tilleggsvarmer diesel",
+   "purpose": "Drivstoffdrevet tilleggsvarmer",
+   "bus": "MS CAN",
+   "bitrate_kbps": 125,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://www.gap-diagnostic.com/products/iidtool/",
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf",
+    "https://www.disco3.co.uk/forum/topic102801.html"
+   ],
+   "notes": "Busstilkobling DOKUMENTERT for MY2011. GAP: AHCM-Auxiliary Heater. IIDTool: drivstoffpriming og funksjonstest. FL2 bruker 0x7E3 for FFBH; ikke bekreftet for D4."
+  },
+  {
+   "acronym": "HVAC",
+   "name": "Climate control module (D243)",
+   "purpose": "Klimaanlegg",
+   "bus": "MS CAN",
+   "bitrate_kbps": 125,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://www.fullfatrr.com/gallery/albums/userpics/10672/IIDToolV3.00.pdf",
+    "https://www.disco3.co.uk/forum/topic102801.html"
+   ],
+   "notes": "Busstilkobling DOKUMENTERT for MY2011. IIDTool: lær aktuatorgrenser, initialiser trinnmotorer. FL2 bruker 0x733 for HVAC; ikke bekreftet for D4."
+  },
+  {
+   "acronym": "DDM",
+   "name": "Driver door module (D253)",
+   "purpose": "Førerdør (vindu, speil, lås)",
+   "bus": "MS CAN",
+   "bitrate_kbps": 125,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://www.disco3.co.uk/forum/topic102801.html"
+   ],
+   "notes": "Busstilkobling DOKUMENTERT for MY2011. FL2 bruker 0x740; ikke bekreftet for D4."
+  },
+  {
+   "acronym": "PDM",
+   "name": "Passenger door module (D254)",
+   "purpose": "Passasjerdør",
+   "bus": "MS CAN",
+   "bitrate_kbps": 125,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://www.disco3.co.uk/forum/topic102801.html"
+   ],
+   "notes": "Busstilkobling DOKUMENTERT for MY2011. FL2 bruker 0x741; ikke bekreftet for D4."
+  },
+  {
+   "acronym": null,
+   "name": "Memory control module (D119)",
+   "purpose": "Minne for sete/speil/ratt",
+   "bus": "MS CAN",
+   "bitrate_kbps": 125,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://www.gap-diagnostic.com/products/iidtool/"
+   ],
+   "notes": "Busstilkobling DOKUMENTERT for MY2011. GAP lister DSM-Driver Seat; om dette er samme modul er HYPOTESE."
+  },
+  {
+   "acronym": "PAM",
+   "name": "Parking aid module (D184)",
+   "purpose": "Parkeringssensorer",
+   "bus": "MS CAN",
+   "bitrate_kbps": 125,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://www.gap-diagnostic.com/products/iidtool/",
+    "https://www.disco3.co.uk/forum/topic102801.html"
+   ],
+   "notes": "Busstilkobling DOKUMENTERT for MY2011. FL2 bruker 0x736; ikke bekreftet for D4."
+  },
+  {
+   "acronym": "KVM",
+   "name": "Keyless vehicle module (D374)",
+   "purpose": "Nøkkelfri adgang og start",
+   "bus": "MS CAN",
+   "bitrate_kbps": 125,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://www.gap-diagnostic.com/products/iidtool/"
+   ],
+   "notes": "Busstilkobling DOKUMENTERT for MY2011 (C0581-4/5 fra CJB). Sikkerhetsrelatert; nøkkelprogrammering er tool-gated."
+  },
+  {
+   "acronym": "IPMB",
+   "name": "Camera module (D454)",
+   "purpose": "Kamerasystem",
+   "bus": "MS CAN",
+   "bitrate_kbps": 125,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://www.gap-diagnostic.com/products/iidtool/"
+   ],
+   "notes": "Busstilkobling DOKUMENTERT for MY2011. At GAP sin 'IPMB-Camera' er samme modul er HYPOTESE."
+  },
+  {
+   "acronym": "ACM",
+   "name": "Audio head unit (D282)",
+   "purpose": "Lyd/radio, MOST-master (antatt)",
+   "bus": "MS CAN + MOST",
+   "bitrate_kbps": 125,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://www.gap-diagnostic.com/products/iidtool/",
+    "https://disco3.co.uk/forum/topic175320.html"
+   ],
+   "notes": "På MS CAN og MOST i MY2011-skjemaet. bitrate_kbps gjelder MS CAN. GAP: ACM-Audio System. Forum: fra 2012 byttet head unit fra AHU til IAM (HYPOTESE). FL2 bruker 0x784 for radio; ikke bekreftet for D4. Rolle som MOST-master/diagnose-gateway er HYPOTESE."
+  },
+  {
+   "acronym": null,
+   "name": "Switch pack - center instrument panel (S425)",
+   "purpose": "Bryterpanel midt i dashbord",
+   "bus": "MS CAN",
+   "bitrate_kbps": 125,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://www.gap-diagnostic.com/products/iidtool/"
+   ],
+   "notes": "Busstilkobling DOKUMENTERT for MY2011. GAP lister FCIM (HVAC Buttons) og FCIMB (Audio Buttons); kobling til denne noden er HYPOTESE."
+  },
+  {
+   "acronym": null,
+   "name": "Integrated control panel - lower (D472)",
+   "purpose": "Nedre kontrollpanel",
+   "bus": "MS CAN",
+   "bitrate_kbps": 125,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf"
+   ],
+   "notes": "Busstilkobling DOKUMENTERT for MY2011."
+  },
+  {
+   "acronym": null,
+   "name": "Mirror - electrochromic (B179)",
+   "purpose": "Automatisk dimmende innvendig speil",
+   "bus": "MS CAN",
+   "bitrate_kbps": 125,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf"
+   ],
+   "notes": "Vist på MS CAN via header-kontakt K236 i MY2011-skjemaet. Om speilet er egen diagnoserbar node er UKJENT."
+  },
+  {
+   "acronym": "AAM",
+   "name": "Amplifier - power (F142)",
+   "purpose": "Lydforsterker",
+   "bus": "MOST",
+   "bitrate_kbps": 24000,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://workshop-manuals.com/landrover/lr3/418-00_module_communications_network/description_and_operation/page_2627/",
+    "https://www.gap-diagnostic.com/products/iidtool/"
+   ],
+   "notes": "MOST-tilkobling DOKUMENTERT for MY2011. MOST-bitrate (24 Mbit/s) er fra D3-manualen. Diagnoseveien til MOST-moduler fra OBD er UKJENT. Forum: forsterkeren flyttet fra under høyre sete til høyre bakre sidepanel fra MY2012 (HYPOTESE)."
+  },
+  {
+   "acronym": "FCDIM",
+   "name": "Touch screen / Front Control Display Interface Module",
+   "purpose": "Berøringsskjerm (high level display front)",
+   "bus": "MOST",
+   "bitrate_kbps": 24000,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "probable",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://static.nhtsa.gov/odi/tsbs/2014/MC-10213987-9999.pdf",
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf"
+   ],
+   "notes": "JLR SDD DVD139-04: 'TS - Touch Screen (Referred to as FCDIM ... on SDD)' for 12MY D4 (DOKUMENTERT). Berøringsskjerm på MOST i MY2011-skjemaet. MOST-bitrate fra D3-manualen."
+  },
+  {
+   "acronym": "REM",
+   "name": "Rear seat entertainment",
+   "purpose": "Bakseteunderholdning (ekstrautstyr)",
+   "bus": "MOST",
+   "bitrate_kbps": 24000,
+   "diag_protocol": null,
+   "request_id": null,
+   "response_id": null,
+   "verification": "hypothesis",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf",
+    "https://www.gap-diagnostic.com/products/iidtool/"
+   ],
+   "notes": "Vist på MOST i MY2011-skjemaet; GAP lister REM-Rear Entertainment. Om prosjektbilen har utstyret er UKJENT."
+  },
+  {
+   "acronym": null,
+   "name": "Uidentifisert modul (svarer på 0x716)",
+   "purpose": null,
+   "bus": "HS CAN",
+   "bitrate_kbps": 500,
+   "diag_protocol": "UDS (ISO 14229) over ISO 15765-2, 11-bit",
+   "request_id": 1814,
+   "response_id": 1822,
+   "verification": "hypothesis",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://github.com/mwvolo/Land-Rover-LR4"
+   ],
+   "notes": "Observert på 2016 LR4 (bensin, US). Svarer på 22 F1 8C med serienummer, avviser 22 F1 91 (NRC 0x31). Funksjon UKJENT. Busstilhørighet antatt fordi modulen nås via OBD."
+  },
+  {
+   "acronym": null,
+   "name": "Uidentifisert modul (svarer på 0x726), kandidat CJB/BCM",
+   "purpose": null,
+   "bus": "HS CAN",
+   "bitrate_kbps": 500,
+   "diag_protocol": "UDS (ISO 14229) over ISO 15765-2, 11-bit",
+   "request_id": 1830,
+   "response_id": 1838,
+   "verification": "hypothesis",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://github.com/mwvolo/Land-Rover-LR4",
+    "https://www.disco3.co.uk/forum/topic102801.html"
+   ],
+   "notes": "Observert på 2016 LR4. Returnerer VIN-bytes; svarer på 22 F1 8C. På FL2 er 0x726 Central Junction Box. Tilordning til D4 CJB/BCM er HYPOTESE."
+  },
+  {
+   "acronym": null,
+   "name": "Uidentifisert modul (svarer på 0x737), kandidat RCM",
+   "purpose": null,
+   "bus": "HS CAN",
+   "bitrate_kbps": 500,
+   "diag_protocol": "UDS (ISO 14229) over ISO 15765-2, 11-bit",
+   "request_id": 1847,
+   "response_id": 1855,
+   "verification": "hypothesis",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://github.com/mwvolo/Land-Rover-LR4",
+    "https://www.disco3.co.uk/forum/topic102801.html"
+   ],
+   "notes": "Observert på 2016 LR4. Svarer på 22 F1 8C. På FL2 er 0x737 Airbag. Tilordning til D4 RCM er HYPOTESE."
+  },
+  {
+   "acronym": null,
+   "name": "Uidentifisert modul (svarer på 0x761), merket 'Body / instrument'",
+   "purpose": null,
+   "bus": "HS CAN",
+   "bitrate_kbps": 500,
+   "diag_protocol": "UDS (ISO 14229) over ISO 15765-2, 11-bit",
+   "request_id": 1889,
+   "response_id": 1897,
+   "verification": "hypothesis",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://github.com/mwvolo/Land-Rover-LR4"
+   ],
+   "notes": "Observert på 2016 LR4. Kilden merker modulen 'Body / instrument'; mest aktive udekodede DID-er er 0x197C og 0xD11C. Kandidat IPC eller BCM (HYPOTESE)."
+  },
+  {
+   "acronym": null,
+   "name": "Uidentifisert modul (svarer på 0x792), kandidat Terrain Response",
+   "purpose": null,
+   "bus": "HS CAN",
+   "bitrate_kbps": 500,
+   "diag_protocol": "UDS (ISO 14229) over ISO 15765-2, 11-bit",
+   "request_id": 1938,
+   "response_id": 1946,
+   "verification": "hypothesis",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://github.com/mwvolo/Land-Rover-LR4",
+    "https://www.disco3.co.uk/forum/topic102801.html"
+   ],
+   "notes": "Observert på 2016 LR4. Svarer på DID 0x2A32-0x2A3C (tellere). På FL2 er 0x792 Terrain Response. Tilordning til D4 er HYPOTESE."
+  },
+  {
+   "acronym": null,
+   "name": "Uidentifisert modul (svarer på 0x797), kandidat SASM",
+   "purpose": null,
+   "bus": "HS CAN",
+   "bitrate_kbps": 500,
+   "diag_protocol": "UDS (ISO 14229) over ISO 15765-2, 11-bit",
+   "request_id": 1943,
+   "response_id": 1951,
+   "verification": "hypothesis",
+   "verified_on_vehicle": false,
+   "sources": [
+    "https://github.com/mwvolo/Land-Rover-LR4",
+    "https://www.disco3.co.uk/forum/topic102801.html"
+   ],
+   "notes": "Observert på 2016 LR4. Svarer på 22 F1 8C. På FL2 er 0x797 Steering Angle Sensor. Tilordning til D4 er HYPOTESE."
+  }
+ ],
+ "generated_from": "docs/research/ecu_findings.json"
+}

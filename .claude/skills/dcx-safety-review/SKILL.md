@@ -1,0 +1,41 @@
+---
+name: dcx-safety-review
+description: Review a DCX change for vehicle safety before it is merged — policy, anything that can put bytes on a CAN bus, BLE/auth, firmware power behaviour, AI output handling, and how uncertain data is labelled. Use on any diff that touches policy, transport, gateway, firmware, ISO-TP, diagnostics, AI mechanic or the data files, and before any step that involves the real vehicle.
+---
+
+# DCX safety review
+
+Read `docs/sikkerhetspolicy.md` first. Then check the diff against each item and report findings as `path:line — problem — fix`.
+
+## 1. Nothing new reaches the vehicle
+
+- Every request path to a vehicle goes through `policy.evaluate` (Python), `dcx_policy_evaluate` (C) or `DiagnosticPolicy` (Swift) with the vehicle target. Look for new code that builds CAN frames or ISO-TP requests and skips it.
+- Vehicle policy stays default deny: L1 OBD modes 01 02 03 06 07 09 0A, L2 reads (22 with at most 8 DIDs on verified IDs, 19 subfunctions 01 02 03 04 06 0A, 3E, default session). L3 and everything else stay blocked: 04, 08, 10 02/03/4x, 11, 14, 27, 28, 2C, 2E, 2F, 31, 34–37, 3D, 85, 87.
+- The three implementations must agree: `spec/test-vectors/policy_v1.json` passes in Python, C and Swift.
+- Bench and simulator targets are never the default and are visibly marked.
+
+## 2. Gateway and firmware
+
+- CAN controllers start listen-only. Only an authenticated client in DIAG_READ switches HS-CAN to normal mode, and disconnect returns to PASSIVE.
+- No transmit when the bus has been idle (vehicle asleep).
+- PSK is never logged, never committed, and bench fallback keys only exist in bench builds.
+- Power changes keep the park thresholds and do not enable deep sleep by default.
+
+## 3. AI
+
+- `lab/dcxlab/ai` and `DCXCore/AI` import no transport. `lab/tests/test_ai.py` enforces this for Python.
+- Model output is display-only. No code path turns model text into a request. Byte sequences in answers are flagged with `policy_scan`.
+- The VIN is not sent to the model unless the user turned on sharing.
+- The model is told to answer only from cited sources and to refuse write/security procedures.
+
+## 4. Data honesty
+
+- New values carry a verification level and sources. Nothing undocumented is shown as `standard`, `documented` or `verified`.
+- UI shows the verification badge next to non-standard values.
+
+## 5. Electrical (when hardware is involved)
+
+- No ESP32 pin on a CAN wire without an automotive transceiver and ESD protection. No termination resistor on the vehicle side.
+- No permanent installation before rest current, wake-up and protection are measured.
+
+Finish with a verdict: `OK`, `OK with fixes` or `BLOCK`, and list the tests that were run.
