@@ -80,10 +80,14 @@ En styremelding sendes bare når **alle** disse er oppfylt:
    Simulatoren godtar alle funksjoner som har en simulatormelding.
 4. Meldingen er en vanlig 11-bit dataramme utenfor diagnoseområdet `0x700`–`0x7FF`, maks 8 byte,
    1–10 repetisjoner med minst 20 ms mellomrom.
-5. Alle forutsetninger er oppfylt, målt med signaler som er verifisert på bilen. Typiske
+5. Opptaket viser at meldingen **ikke har teller eller sjekksum**, og at **ingen annen modul sender
+   samme ID** (feltene `counter_or_checksum` og `other_sender` må være `false`). Mangler feltene,
+   sendes ingenting. En kopi av en melding med teller blir trolig avvist eller gir feilkoder. To
+   sendere på samme ID gir bitfeil og kan sette den ekte modulen i bus-off (rapport 03 §5).
+6. Alle forutsetninger er oppfylt, målt med signaler som er verifisert på bilen. Typiske
    forutsetninger: bilen står stille, girvelger i P, parkeringsbrems på. Ukjente eller
    uverifiserte signaler teller som «ikke oppfylt».
-6. Du har bekreftet handlingen i appen, og samme funksjon ble ikke sendt de siste 2 sekundene.
+7. Du har bekreftet handlingen i appen, og samme funksjon ble ikke sendt de siste 2 sekundene.
 
 Status for en styrefunksjon går i denne rekkefølgen:
 `research` → `unrecorded` → `recorded` → `bench_verified` → `vehicle_verified`.
@@ -111,6 +115,12 @@ og en tilbakelesing som viser at bilen gjorde det den skulle.
 - **Sette bilen i vater**: ingen kjent fabrikkfunksjon. Ingen implementasjon før metoden er
   dokumentert, og bare når bilen står stille.
 - **Signalverdier fra simulatoren** merkes «Simulert» og brukes aldri som forutsetning mot bilen.
+  Simulatorens syntetiske ID-er ligger i `0x6A0`–`0x6F3`, utenfor alle ID-er som er publisert for
+  søskenbiler. En test sjekker dette.
+- **Kandidat-ID-er fra søskenbiler** (`vehicle_candidates` i signalkatalogen) er alltid hypoteser for
+  D4. De vises som hint i «Finn signal», men dekodes aldri og sendes aldri.
+- **Chassissignaler** (fart, akselerasjon, rattvinkel, gir, parkeringsbrems) sendes aldri. Luftfjæringen
+  bruker dem til å velge høyde, og falske verdier kan gi feil høyde i feil fart.
 
 ## AI-modellen
 

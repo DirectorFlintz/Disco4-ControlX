@@ -5,7 +5,7 @@ from unittest import mock
 
 from dcxlab import control_policy
 from dcxlab.can import CanFrame
-from dcxlab.control_policy import AutoAccess, evaluate_control
+from dcxlab.control_policy import AutoAccess, check_frame, controls, evaluate_control
 from dcxlab.discover import find_candidates
 from dcxlab.ecu_sim import CATALOG_LENGTHS, BroadcastGenerator, StateNode, apply_switch, build_vehicle
 from dcxlab.policy import Target
@@ -92,13 +92,13 @@ class SimulatorTests(unittest.TestCase):
     def test_simulated_car_keeps_its_own_speed_limits(self):
         bus, state, rec = sim_bus()
         bus.run(1)
-        bus.send(CanFrame(0x3F0, bytes([3])), None)
+        bus.send(CanFrame(0x6F0, bytes([3])), None)
         bus.run(4)
         self.assertEqual(rec.tracker.value("eas_height_mode"), 1)
         self.assertLess(rec.tracker.value("eas_height_fl"), -40)
         state.speed_kmh = 60
         state.eas_mode = 0
-        apply_switch(state, 0x3F0, 3)
+        apply_switch(state, 0x6F0, 3)
         self.assertEqual(state.eas_mode, 0)  # access refused at speed by the car itself
 
 
@@ -111,7 +111,8 @@ class ControlPolicyTests(unittest.TestCase):
     def test_vehicle_needs_verified_signals_for_preconditions(self):
         verified = dict(control_policy.controls())
         ctl = dict(verified["eas_access"], status="vehicle_verified",
-                   vehicle_frame={"bus": "HS", "can_id": "0x2F4", "data": "03", "repeat": 1, "interval_ms": 50})
+                   vehicle_frame={"bus": "HS", "can_id": "0x2F4", "data": "03", "repeat": 1, "interval_ms": 50,
+                                  "counter_or_checksum": False, "other_sender": False})
         verified["eas_access"] = ctl
         with mock.patch.object(control_policy, "controls", return_value=verified):
             d = evaluate_control("eas_access", Target.VEHICLE, PARKED, True)
@@ -119,7 +120,9 @@ class ControlPolicyTests(unittest.TestCase):
             self.assertTrue(all("ikke verifisert" in f for f in d.failed))
             real = {k: (v, "verified") for k, (v, _x) in PARKED.items()}
             self.assertTrue(evaluate_control("eas_access", Target.VEHICLE, real, True).allowed)
-            ctl["vehicle_frame"] = dict(ctl["vehicle_frame"], can_id="0x7E0")
+            ctl["vehicle_frame"] = dict(ctl["vehicle_frame"], other_sender=None)
+            self.assertIn("annen modul", evaluate_control("eas_access", Target.VEHICLE, real, True).reason)
+            ctl["vehicle_frame"] = dict(ctl["vehicle_frame"], other_sender=False, can_id="0x7E0")
             self.assertIn("diagnose-ID", evaluate_control("eas_access", Target.VEHICLE, real, True).reason)
 
     def test_simulator_rules(self):
@@ -153,6 +156,43 @@ class ControlPolicyTests(unittest.TestCase):
         self.assertFalse(AutoAccess(enabled=True).update(Target.VEHICLE, unverified))
 
 
+class FrameFactTests(unittest.TestCase):
+    def test_real_frames_need_counter_and_sender_facts(self):
+        frame = {"bus": "MS", "can_id": "0x123", "data": "01", "repeat": 1, "interval_ms": 50}
+        self.assertIsNone(check_frame(frame))
+        self.assertEqual(check_frame(frame, real=True), "ukjent om meldingen har teller eller sjekksum")
+        self.assertEqual(check_frame(dict(frame, counter_or_checksum=True, other_sender=False), real=True),
+                         "meldingen har teller eller sjekksum")
+        self.assertEqual(check_frame(dict(frame, counter_or_checksum=False, other_sender=True), real=True),
+                         "en annen modul sender samme ID")
+        self.assertIsNone(check_frame(dict(frame, counter_or_checksum=False, other_sender=False), real=True))
+
+    def test_simulator_ids_avoid_known_jlr_ids(self):
+        findings = json.loads((ROOT / "docs/research/signal_findings.json").read_text())["findings"]
+        known = set()
+        for f in findings:
+            for part in str(f.get("can_id") or "").replace("/", " ").split():
+                if part.startswith("0x") and len(part) <= 5:
+                    known.add(int(part, 16))
+        sim_ids = {int(s.layout("simulator").can_id) for s in catalog().values() if s.layout("simulator")}
+        sim_ids |= {int(c["simulator_frame"]["can_id"], 16) for c in controls().values() if c.get("simulator_frame")}
+        self.assertFalse(sim_ids & known, f"synthetic IDs collide with known JLR IDs: {sorted(hex(i) for i in sim_ids & known)}")
+
+
+class CandidateTests(unittest.TestCase):
+    def test_sibling_candidates_are_hypotheses_and_never_decoded(self):
+        doc = json.loads((ROOT / "data/signal_catalog.json").read_text())
+        total = 0
+        for s in doc["signals"]:
+            self.assertIsNone(s["vehicle"], f"{s['id']} must not decode on the car before it is verified")
+            for c in s.get("vehicle_candidates", []):
+                total += 1
+                self.assertEqual(c["level"], "hypothesis")
+                self.assertIn(c["source_level"], ("documented", "probable", "hypothesis"))
+                self.assertTrue(c["sources"])
+        self.assertGreater(total, 50)
+
+
 class DiscoverTests(unittest.TestCase):
     def test_marked_door_is_top_candidate(self):
         bus, state, rec = sim_bus()
@@ -163,7 +203,7 @@ class DiscoverTests(unittest.TestCase):
             markers.append(bus.now)
             bus.run(3)
         best = find_candidates(rec.frames, markers)[0]
-        self.assertEqual((best.can_id, best.byte, best.bit), (0x2A0, 0, 2))
+        self.assertEqual((best.can_id, best.byte, best.bit), (0x6A0, 0, 2))
         self.assertEqual(best.marker_hits, 4)
 
 

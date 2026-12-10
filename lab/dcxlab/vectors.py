@@ -105,6 +105,30 @@ def control_vectors() -> list[dict]:
     return out
 
 
+def control_frame_vectors() -> list[dict]:
+    """Policy v2 frame checks shared with Swift (ControlPolicy.checkFrame)."""
+    from .control_policy import check_frame
+
+    base = {"bus": "MS", "can_id": "0x123", "data": "01", "repeat": 1, "interval_ms": 50}
+    clean = dict(base, counter_or_checksum=False, other_sender=False)
+    cases = [
+        (None, False),
+        (base, False),
+        (base, True),
+        (dict(base, counter_or_checksum=True, other_sender=False), True),
+        (dict(base, counter_or_checksum=False), True),
+        (dict(base, counter_or_checksum=False, other_sender=True), True),
+        (clean, True),
+        (dict(clean, can_id="0x7E0"), True),
+        (dict(clean, can_id="0x18DAF110"), True),
+        (dict(clean, data="00" * 9), True),
+        (dict(clean, bus="LIN"), True),
+        (dict(clean, repeat=11), True),
+        (dict(clean, repeat=3, interval_ms=10), True),
+    ]
+    return [{"frame": f, "real": r, "reason": check_frame(f, real=r)} for f, r in cases]
+
+
 def write_all() -> list[Path]:
     SPEC_DIR.mkdir(parents=True, exist_ok=True)
     lv, pv = link_vectors(), policy_vectors()
@@ -114,6 +138,8 @@ def write_all() -> list[Path]:
     p2.write_text(json.dumps(pv, indent=1), encoding="utf-8")
     p_ctl = SPEC_DIR / "control_policy_v2.json"
     p_ctl.write_text(json.dumps(control_vectors(), ensure_ascii=False, indent=1), encoding="utf-8")
+    p_frm = SPEC_DIR / "control_frames_v2.json"
+    p_frm.write_text(json.dumps(control_frame_vectors(), ensure_ascii=False, indent=1), encoding="utf-8")
     written = [p1, p2]
     if FW_DIR.exists():
         written.append(_write_c_header(lv, pv))

@@ -5,8 +5,10 @@
   "environment": "vehicle-passive",
   "procedure": [
     "Forutsetning: EXP-001 er gjort, og opptak fra OBD gir rå trafikk.",
+    "Se på IDE-biten i opptaket fra EXP-001: bruker bilen 11-bit eller 29-bit ID-er?",
     "Gatewayen i PASSIVE (listen-only). Ingen sending.",
     "Åpne Status og styring → «Finn signal» for ett signal om gangen.",
+    "Se først etter ID-ene under «Kjent fra lignende biler» i «Finn signal» (for eksempel 0x337 for dører, 0x295 for turtall, 0x477 for tenning). De er hypoteser fra søskenbiler.",
     "Gjør handlingen med bilens egen bryter 4–6 ganger, og trykk «Marker» rett etter hver gang. Veksle mellom av og på.",
     "Lagre økten under CAN-forskning og eksporter candump.",
     "Gjenta med et nytt opptak en annen dag. Signalet regnes som funnet bare hvis begge opptakene gir samme ID, byte og bit.",

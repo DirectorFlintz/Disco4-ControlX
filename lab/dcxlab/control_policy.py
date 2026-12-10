@@ -52,7 +52,20 @@ def refused_ids() -> set[str]:
     return {r["id"] for r in control_catalog()["refused"]}
 
 
-def check_frame(frame: dict | None) -> str | None:
+FRAME_FACTS = (
+    ("counter_or_checksum", "ukjent om meldingen har teller eller sjekksum", "meldingen har teller eller sjekksum"),
+    ("other_sender", "ukjent om en annen modul sender samme ID", "en annen modul sender samme ID"),
+)
+
+
+def check_frame(frame: dict | None, real: bool = False) -> str | None:
+    """Why a control frame may not be sent, or None.
+
+    For the car and the bench (real=True) the recorded frame must also state that it has no
+    counter or checksum, and that no other module sends the same ID. A copied frame with a
+    counter is rejected or sets faults, and two senders on one ID cause bit errors and can
+    push the real module into bus-off (docs/research/03 section 5).
+    """
     if not frame:
         return "ingen melding tatt opp"
     can_id = int(frame["can_id"], 16)
@@ -69,6 +82,12 @@ def check_frame(frame: dict | None) -> str | None:
         return "1-10 repetisjoner"
     if frame.get("repeat", 1) > 1 and frame.get("interval_ms", 0) < 20:
         return "minst 20 ms mellom repetisjoner"
+    if real:
+        for key, unknown, present in FRAME_FACTS:
+            if frame.get(key) is None:
+                return unknown
+            if frame[key]:
+                return present
     return None
 
 
@@ -113,7 +132,7 @@ def evaluate_control(control_id: str, target: Target, state: dict[str, tuple[flo
         if STATUS_RANK.get(control["status"], 0) < needed:
             return ControlDecision(False, f"status '{control['status']}' er for lav for {target.value}")
         frame = control.get("vehicle_frame")
-    problem = check_frame(frame)
+    problem = check_frame(frame, real=target is not Target.SIMULATOR)
     if problem:
         return ControlDecision(False, problem)
     failed = tuple(p for p in (precondition(n, state, SIGNAL_TRUST[target], set(confirmations))

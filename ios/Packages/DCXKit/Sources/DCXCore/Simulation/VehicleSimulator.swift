@@ -91,7 +91,9 @@ public struct SimulatedVehicleState: Sendable {
 extension SimulatedVehicleState {
     /// The simulated air suspension leaves raised modes by itself above its speed limits, like the real car.
     mutating func stepBody(_ dt: Double) {
-        if easMode == 2 && speedKmh > 50 || easMode == 3 && speedKmh > 30 || easMode == 1 && speedKmh > 8 {
+        // Off-road above 50 km/h and access above 10 km/h are documented for the D4
+        // (docs/research/03 section 3.4). The extended-mode limit is a simplification.
+        if easMode == 2 && speedKmh > 50 || easMode == 3 && speedKmh > 30 || easMode == 1 && speedKmh > 10 {
             easMode = 0
         }
         let target = Self.easTargetMm[easMode] ?? 0
@@ -133,19 +135,19 @@ extension SimulatedVehicleState {
     /// Mirrors `apply_switch` in `lab/dcxlab/ecu_sim.py`.
     public mutating func applySwitch(id: UInt32, command: UInt8) {
         switch (id, command) {
-        case (0x3F0, 1) where speedKmh < 50:
+        case (0x6F0, 1) where speedKmh < 40:
             easMode = [1: 0, 0: 2, 2: 3][easMode] ?? easMode
-        case (0x3F0, 2):
+        case (0x6F0, 2):
             easMode = [3: 2, 2: 0, 0: speedKmh < 8 ? 1 : 0][easMode] ?? easMode
-        case (0x3F0, 3) where speedKmh < 8:
+        case (0x6F0, 3) where speedKmh < 8:
             easMode = 1
-        case (0x3F1, 1), (0x3F1, 2):
+        case (0x6F1, 1), (0x6F1, 2):
             windowTarget = command == 1 ? 100 : 0
-        case (0x3F2, 1):
+        case (0x6F2, 1):
             lights["interior_light", default: 0] ^= 1
-        case (0x3F3, 1):
+        case (0x6F3, 1):
             ffbh = 2
-        case (0x3F3, 2):
+        case (0x6F3, 2):
             ffbh = 0
         default:
             break
@@ -192,12 +194,12 @@ public final class VehicleSimulator {
     private var counters: [UInt32: UInt8] = [:]
     public static let broadcastSchedule: [(id: UInt32, period: Double)] = [
         (0x0A0, 0.010), (0x0B4, 0.020), (0x1C2, 0.100), (0x3E8, 1.0),
-        (0x2A0, 0.100), (0x2B0, 0.200), (0x2C0, 0.100), (0x2D0, 0.100), (0x2E0, 1.0),
+        (0x6A0, 0.100), (0x6B0, 0.200), (0x6C0, 0.100), (0x6D0, 0.100), (0x6E0, 1.0),
     ]
     /// Body frames encoded straight from the signal catalog's simulator layouts (lengths in bytes).
-    static let catalogFrames: [UInt32: Int] = [0x2A0: 4, 0x2B0: 4, 0x2C0: 2, 0x2D0: 6, 0x2E0: 2]
+    static let catalogFrames: [UInt32: Int] = [0x6A0: 4, 0x6B0: 4, 0x6C0: 2, 0x6D0: 6, 0x6E0: 2]
     /// Synthetic switch-request IDs the simulated car obeys (control_catalog.json `simulator_frame`).
-    public static let switchIDs: Set<UInt32> = [0x3F0, 0x3F1, 0x3F2, 0x3F3]
+    public static let switchIDs: Set<UInt32> = [0x6F0, 0x6F1, 0x6F2, 0x6F3]
     private let signalCatalog = SignalCatalog.bundled
 
     public init(withFaults: Bool = true) {

@@ -1,0 +1,1328 @@
+{
+  "generated": "2026-12-10",
+  "findings": [
+    {
+      "signal": "can_id_format",
+      "platform": "Discovery 3 L319 2004-2009 / RRS L320 pre-facelift",
+      "bus": "HS",
+      "can_id": null,
+      "layout": "29-bit extended IDs on HS and MS",
+      "scaling": null,
+      "level": "probable",
+      "sources": [
+        "https://www.drive2.ru/b/578407713592049777/",
+        "https://github.com/jcianci12/discovery-3"
+      ],
+      "notes": "Two independent sources (SmartGauges D3 2006 4.4, jcianci12 D3 2007 2.7) both list 29-bit IDs."
+    },
+    {
+      "signal": "can_id_format",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": "11-bit standard IDs (assumed)",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://www.rrsport.co.uk/forum/post649123.html",
+        "https://github.com/mwvolo/Land-Rover-LR4"
+      ],
+      "notes": "Forum user sniffed a D3 and a D4 and says messages differ; he groups D4 with the 11-bit 2012 Range Rover. 2016 LR4 uses 11-bit diagnostic IDs. Not observed on the owner's car."
+    },
+    {
+      "signal": "vehicle_speed",
+      "platform": "Discovery 3 2006 4.4 V8",
+      "bus": "HS",
+      "can_id": "0x0BD5FDF0",
+      "layout": "b4-b5 as b4*255+b5; b6&0x30 = speed valid",
+      "scaling": "/100, unit not stated",
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/578407713592049777/",
+        "https://github.com/jcianci12/discovery-3"
+      ],
+      "notes": "Conflict: jcianci12 DBC labels the same ID 'EAS activity'. Source writes *255, possibly a typo for *256."
+    },
+    {
+      "signal": "vehicle_speed",
+      "platform": "Range Rover L322 2010MY",
+      "bus": "HS",
+      "can_id": "0x29B",
+      "layout": "b6-b7; b1&0x30 = speed available",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/588586167608284905/",
+        "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+      ],
+      "notes": "Conflict: Jaguar XF X250 DBC uses 0x29B for EBD/park brake indicator and carries speed in 0x20B."
+    },
+    {
+      "signal": "vehicle_speed",
+      "platform": "Jaguar XF X250 (JLR sibling)",
+      "bus": "HS",
+      "can_id": "0x20B",
+      "layout": "Motorola start bit 55, 16 bit (b6-b7)",
+      "scaling": "0.01 km/h",
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+      ],
+      "notes": "Bench-derived DBC for a Jaguar. Different vehicle family from D4."
+    },
+    {
+      "signal": "wheel_speeds",
+      "platform": "Discovery 3 2007 2.7 TDV6 AUS",
+      "bus": "HS",
+      "can_id": "0x1544F9F0",
+      "layout": "b1, b3, b5, b7 (four lanes)",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/jcianci12/discovery-3"
+      ],
+      "notes": "Scaling not determined by source."
+    },
+    {
+      "signal": "vehicle_speed",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "HS",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source gives broadcast CAN IDs for D4. Verify by passive logging only. Candidates to look for: 0x20B, 0x29B."
+    },
+    {
+      "signal": "vehicle_speed_obd",
+      "platform": "All EOBD vehicles incl. D4",
+      "bus": "HS",
+      "can_id": "0x7DF/0x7E0",
+      "layout": "Mode 01 PID 0x0D, byte A",
+      "scaling": "A km/h",
+      "level": "probable",
+      "sources": [
+        "https://github.com/mwvolo/Land-Rover-LR4"
+      ],
+      "notes": "Formula is SAE J1979 standard. Request-based, not passive. Support on D4 ECM probable (EOBD)."
+    },
+    {
+      "signal": "engine_rpm",
+      "platform": "Discovery 3 2006 4.4 V8",
+      "bus": "HS",
+      "can_id": "0x17BDFFE0",
+      "layout": "b2-b3 as b2*255+b3; b4&0x02 = tach valid",
+      "scaling": "raw value read as rpm",
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/578407713592049777/"
+      ],
+      "notes": "Single author."
+    },
+    {
+      "signal": "engine_rpm",
+      "platform": "Discovery 3 2007 2.7 TDV6 AUS",
+      "bus": "HS",
+      "can_id": "0x108CF1F0",
+      "layout": "b5-b6 u16 big-endian; idle 0xC821",
+      "scaling": "/64 candidate, not validated",
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/jcianci12/discovery-3",
+        "https://www.drive2.ru/b/578407713592049777/"
+      ],
+      "notes": "Conflict: SmartGauges labels 0x108CF1F0 as HDC/DSC."
+    },
+    {
+      "signal": "engine_rpm",
+      "platform": "Range Rover L322 2010MY / Jaguar XF X250",
+      "bus": "HS",
+      "can_id": "0x295",
+      "layout": "b6-b7, 13 bit, max 0x1FFF (XF: Motorola start bit 52, 13 bit)",
+      "scaling": "1 rpm/bit (XF DBC)",
+      "level": "probable",
+      "sources": [
+        "https://www.drive2.ru/b/588586167608284905/",
+        "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+      ],
+      "notes": "Two independent sources agree on ID and bytes. Hypothesis for D4."
+    },
+    {
+      "signal": "engine_rpm",
+      "platform": "Freelander 2 2013MY",
+      "bus": "HS",
+      "can_id": "0x100",
+      "layout": "b4-b5",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/578407438714142951/"
+      ],
+      "notes": "Single author."
+    },
+    {
+      "signal": "engine_rpm",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "HS",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source gives broadcast CAN IDs for D4. Verify by passive logging only. Candidate to look for: 0x295."
+    },
+    {
+      "signal": "engine_rpm_obd",
+      "platform": "All EOBD vehicles incl. D4",
+      "bus": "HS",
+      "can_id": "0x7DF/0x7E0",
+      "layout": "Mode 01 PID 0x0C, bytes A,B",
+      "scaling": "(256*A+B)/4 rpm",
+      "level": "probable",
+      "sources": [
+        "https://github.com/mwvolo/Land-Rover-LR4"
+      ],
+      "notes": "Formula is SAE J1979 standard. Request-based, not passive."
+    },
+    {
+      "signal": "gear_position",
+      "platform": "Discovery 3 2006 4.4 V8",
+      "bus": "HS",
+      "can_id": "0x0979BAB0",
+      "layout": "b0 low nibble: 0 N, 7 R, 8 P, 9 D; b3: 0x30 sport, 0x08 manual",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/578407713592049777/"
+      ],
+      "notes": "ID absent from jcianci12 drive capture."
+    },
+    {
+      "signal": "gear_position",
+      "platform": "Discovery 3 2007 2.7 TDV6 AUS",
+      "bus": "HS",
+      "can_id": "0x17ADBF70",
+      "layout": "b0 'Shift_State'",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/jcianci12/discovery-3"
+      ],
+      "notes": "Values not decoded."
+    },
+    {
+      "signal": "gear_position",
+      "platform": "Range Rover rotary selector BH42-7E453-AJ (model not confirmed); also L322 and XF X250",
+      "bus": "HS",
+      "can_id": "0x3F3",
+      "layout": "b6 gear: 00 P, 01 R, 02 N, 04 D, 08 S; b2 rolling counter 00-0E; b3 depends on b2 (checksum); b4 FF/FE/FD/FB/F7; b7 0x80 in P",
+      "scaling": null,
+      "level": "probable",
+      "sources": [
+        "https://github.com/SomersetEV/LandRover-rotary-gear-change",
+        "https://github.com/fsfarmscaper/jaguar-xf-x250-can",
+        "https://www.drive2.ru/b/588586167608284905/"
+      ],
+      "notes": "Three sources agree that 0x3F3 is a TCM/gear status frame with counter and checksum. Gear codes come from one source (hypothesis)."
+    },
+    {
+      "signal": "gear_selector_request",
+      "platform": "Range Rover rotary selector BH42-7E453-AJ; XF X250",
+      "bus": "HS",
+      "can_id": "0x312",
+      "layout": "b1: 0x20 locked, 0x10 unlocked; b2: 8F P, 8E R, 8D N, 8C D, 88 S; b7 counter",
+      "scaling": null,
+      "level": "probable",
+      "sources": [
+        "https://github.com/SomersetEV/LandRover-rotary-gear-change",
+        "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+      ],
+      "notes": "ID meaning agreed by two sources; byte codes from one source."
+    },
+    {
+      "signal": "gear_selector_knob",
+      "platform": "Range Rover rotary selector; XF X250",
+      "bus": "HS",
+      "can_id": "0x2A0",
+      "layout": "b3: 00/01/02/04",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/SomersetEV/LandRover-rotary-gear-change",
+        "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+      ],
+      "notes": "XF DBC names 0x2A0 GSM knob status."
+    },
+    {
+      "signal": "gear_position",
+      "platform": "Freelander 2 2013MY",
+      "bus": "HS",
+      "can_id": "0x1FF",
+      "layout": "b6: 0 P, 1 R, 2 N, 3 D",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/578407438714142951/"
+      ],
+      "notes": "Single author."
+    },
+    {
+      "signal": "gear_position",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "HS",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source gives broadcast CAN IDs for D4. Verify by passive logging only. Whether D4 2016 uses 0x3F3/0x312 is unknown."
+    },
+    {
+      "signal": "gear_position_uds",
+      "platform": "Land Rover LR4 2016 3.0 petrol US",
+      "bus": "HS",
+      "can_id": "0x732",
+      "layout": "UDS DID D928: 0 P, 1 R, 2 N, 3 D, 7 Sport",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/mwvolo/Land-Rover-LR4"
+      ],
+      "notes": "Request-based. Different engine and market. Must pass DCX policy."
+    },
+    {
+      "signal": "epb_state",
+      "platform": "Discovery 3 2006 4.4 V8",
+      "bus": "HS",
+      "can_id": "0x17B452B0",
+      "layout": "b4 status codes 0x01 (applied warning) to 0x0A; b5: 0x04 red flashing, 0x08 red, 0x10 auto P, 0x20 yellow",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/578407713592049777/"
+      ],
+      "notes": "Single author."
+    },
+    {
+      "signal": "epb_state",
+      "platform": "Range Rover L322 2010MY / Jaguar XF X250",
+      "bus": "HS",
+      "can_id": "0x3B9",
+      "layout": "XF: bit 48 yellow fault, bit 49 red, b7 low nibble warning state, bits 40-41 chimes",
+      "scaling": null,
+      "level": "probable",
+      "sources": [
+        "https://www.drive2.ru/b/588586167608284905/",
+        "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+      ],
+      "notes": "ID agreed by two sources (probable). Bit layout from XF only (hypothesis)."
+    },
+    {
+      "signal": "epb_state",
+      "platform": "Freelander 2 2013MY",
+      "bus": "HS",
+      "can_id": "0x369",
+      "layout": "b0: 0x02 released, 0x04 blinking; b6 service/fault",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/578407438714142951/"
+      ],
+      "notes": "Single author."
+    },
+    {
+      "signal": "epb_state",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "HS",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [
+        "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf"
+      ],
+      "notes": "No public source gives broadcast CAN IDs for D4. Verify by passive logging only. EPB module D278 is an HS CAN node on D4 MY2011 (documented)."
+    },
+    {
+      "signal": "door_fl",
+      "platform": "Range Rover L322 2010MY / Jaguar XF X250",
+      "bus": "HS",
+      "can_id": "0x337",
+      "layout": "b2 & 0x01 (bit 16)",
+      "scaling": null,
+      "level": "probable",
+      "sources": [
+        "https://www.drive2.ru/b/588586167608284905/",
+        "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+      ],
+      "notes": "ID and bit position agreed by two sources. Polarity unknown: SmartGauges reads it as open, XF DBC names it closed."
+    },
+    {
+      "signal": "door_fr",
+      "platform": "Range Rover L322 2010MY / Jaguar XF X250",
+      "bus": "HS",
+      "can_id": "0x337",
+      "layout": "b2 & 0x02 (bit 17)",
+      "scaling": null,
+      "level": "probable",
+      "sources": [
+        "https://www.drive2.ru/b/588586167608284905/",
+        "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+      ],
+      "notes": "ID and bit position agreed by two sources. Polarity unknown: SmartGauges reads it as open, XF DBC names it closed."
+    },
+    {
+      "signal": "door_rl",
+      "platform": "Range Rover L322 2010MY / Jaguar XF X250",
+      "bus": "HS",
+      "can_id": "0x337",
+      "layout": "b2 & 0x04 (bit 18)",
+      "scaling": null,
+      "level": "probable",
+      "sources": [
+        "https://www.drive2.ru/b/588586167608284905/",
+        "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+      ],
+      "notes": "ID and bit position agreed by two sources. Polarity unknown: SmartGauges reads it as open, XF DBC names it closed."
+    },
+    {
+      "signal": "door_rr",
+      "platform": "Range Rover L322 2010MY / Jaguar XF X250",
+      "bus": "HS",
+      "can_id": "0x337",
+      "layout": "b2 & 0x08 (bit 19)",
+      "scaling": null,
+      "level": "probable",
+      "sources": [
+        "https://www.drive2.ru/b/588586167608284905/",
+        "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+      ],
+      "notes": "ID and bit position agreed by two sources. Polarity unknown: SmartGauges reads it as open, XF DBC names it closed."
+    },
+    {
+      "signal": "tailgate",
+      "platform": "Range Rover L322 2010MY / Jaguar XF X250",
+      "bus": "HS",
+      "can_id": "0x337",
+      "layout": "b2 & 0x10 (bit 20)",
+      "scaling": null,
+      "level": "probable",
+      "sources": [
+        "https://www.drive2.ru/b/588586167608284905/",
+        "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+      ],
+      "notes": "ID and bit position agreed by two sources. Polarity unknown: SmartGauges reads it as open, XF DBC names it closed."
+    },
+    {
+      "signal": "bonnet",
+      "platform": "Range Rover L322 2010MY / Jaguar XF X250",
+      "bus": "HS",
+      "can_id": "0x337",
+      "layout": "b2 & 0x20 (bit 21)",
+      "scaling": null,
+      "level": "probable",
+      "sources": [
+        "https://www.drive2.ru/b/588586167608284905/",
+        "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+      ],
+      "notes": "Polarity unknown."
+    },
+    {
+      "signal": "doors_all",
+      "platform": "Discovery 3 2006 4.4 V8",
+      "bus": "MS",
+      "can_id": "0x08AC0AB0",
+      "layout": "FL: b3&0x20 / b4&0x40; rear door: b4&0x80; FR: b5&0x01; tailgate: b5&0x04; bonnet: b1&0x40",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/578407713592049777/"
+      ],
+      "notes": "Single author."
+    },
+    {
+      "signal": "doors_all",
+      "platform": "Freelander 2 2013MY",
+      "bus": "MS",
+      "can_id": "0x0B8",
+      "layout": "b7: 0x01 FL, 0x02 FR, 0x04 RL, 0x08 RR, 0x10 tailgate, 0x20 bonnet",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/578407438714142951/"
+      ],
+      "notes": "Single author."
+    },
+    {
+      "signal": "doors_all",
+      "platform": "Jaguar XF X250",
+      "bus": "MS",
+      "can_id": "0x0A8",
+      "layout": "bits 40-45 (b5): FL, FR, RL, RR, trunk, hood (closed)",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+      ],
+      "notes": "Bench DBC."
+    },
+    {
+      "signal": "door_open_to_eas",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "HS",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "documented",
+      "sources": [
+        "https://landroverforums.com/forum/attachments/lr4-38/front-suspension-dropping-overnight-119596/d4workshopmanual-suspension2-57625d1700668713"
+      ],
+      "notes": "D4 workshop manual: CJB sends door-open status to the EAS module on HS CAN, with a hardwired backup. The message exists; ID and layout unknown."
+    },
+    {
+      "signal": "door_fl",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source gives broadcast CAN IDs for D4. Verify by passive logging only. Candidate to look for: HS 0x337."
+    },
+    {
+      "signal": "door_fr",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source gives broadcast CAN IDs for D4. Verify by passive logging only. Candidate to look for: HS 0x337."
+    },
+    {
+      "signal": "door_rl",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source gives broadcast CAN IDs for D4. Verify by passive logging only. Candidate to look for: HS 0x337."
+    },
+    {
+      "signal": "door_rr",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source gives broadcast CAN IDs for D4. Verify by passive logging only. Candidate to look for: HS 0x337."
+    },
+    {
+      "signal": "tailgate",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source gives broadcast CAN IDs for D4. Verify by passive logging only. Candidate to look for: HS 0x337."
+    },
+    {
+      "signal": "window_fl",
+      "platform": "D3, D4, L320, L322, FL2, XF (all searched)",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source found for window position or switch request messages."
+    },
+    {
+      "signal": "window_fr",
+      "platform": "D3, D4, L320, L322, FL2, XF (all searched)",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source found for window position or switch request messages."
+    },
+    {
+      "signal": "window_rl",
+      "platform": "D3, D4, L320, L322, FL2, XF (all searched)",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source found for window position or switch request messages."
+    },
+    {
+      "signal": "window_rr",
+      "platform": "D3, D4, L320, L322, FL2, XF (all searched)",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source found for window position or switch request messages."
+    },
+    {
+      "signal": "window_switch_request",
+      "platform": "D3, D4, L320, L322, FL2, XF (all searched)",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source found for window position or switch request messages."
+    },
+    {
+      "signal": "door_modules",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU (MY2011 wiring diagram)",
+      "bus": "MS",
+      "can_id": null,
+      "layout": "Driver door module D253 and passenger door module D254 are MS CAN nodes",
+      "scaling": null,
+      "level": "documented",
+      "sources": [
+        "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf"
+      ],
+      "notes": "From research report 01. Rear window control path (LIN or wired) unknown."
+    },
+    {
+      "signal": "global_windows_open",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "documented",
+      "sources": [
+        "https://topix.landrover.jlrext.com/topix/service/procedure/124707/PDF/bd59191e-4fd0-4e68-aa8a-acdbe1137370/en_GB?page=1",
+        "https://topix.landrover.jlrext.com/topix/service/procedure/112868/PDF/e04c5f33-804c-46c9-8e35-0bb32102b29f/en_GB?page=1"
+      ],
+      "notes": "D4 MY2010 handbook has a section on global opening/closing of windows. Operation detail (hold unlock about 3 s; on/off in vehicle settings menu) comes from the L322 sibling handbook (probable for D4)."
+    },
+    {
+      "signal": "global_windows_close",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "probable",
+      "sources": [
+        "https://www.aulro.com/afvb/archive/index.php/t-128801.html",
+        "https://www.aulro.com/afvb/archive/index.php/t-273288.html"
+      ],
+      "notes": "Forum: global close needs a CCF change and was not allowed in Australia. Default state in Norwegian cars unknown. Documentation only; no CCF writes."
+    },
+    {
+      "signal": "indicators",
+      "platform": "Range Rover L322 2010MY / Freelander 2 2013MY",
+      "bus": "MS",
+      "can_id": "0x0E0",
+      "layout": "b0: 0x08 left, 0x10 right, 0x40 trailer",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/588586167608284905/",
+        "https://www.drive2.ru/b/578407438714142951/"
+      ],
+      "notes": "Same author for both platforms, so not independent. XF X250 also uses MS 0x0E0 for indicators but with different bits."
+    },
+    {
+      "signal": "indicators",
+      "platform": "Jaguar XF X250",
+      "bus": "MS",
+      "can_id": "0x0E0",
+      "layout": "DLC 2; bit 8 left, bit 9 right (b1)",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+      ],
+      "notes": "Bench DBC."
+    },
+    {
+      "signal": "indicators",
+      "platform": "Discovery 3 2006 4.4 V8",
+      "bus": "MS",
+      "can_id": "0x08AC0AB0",
+      "layout": "b2&0x30 left indicator",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/578407713592049777/"
+      ],
+      "notes": "Right indicator not given."
+    },
+    {
+      "signal": "indicators",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source gives broadcast CAN IDs for D4. Verify by passive logging only. Candidate to look for: MS 0x0E0."
+    },
+    {
+      "signal": "headlights_main",
+      "platform": "Discovery 3 2006 4.4 V8",
+      "bus": "MS",
+      "can_id": "0x08AC0AB0",
+      "layout": "b1&0x20",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/578407713592049777/"
+      ],
+      "notes": "Single author."
+    },
+    {
+      "signal": "headlights_main",
+      "platform": "Freelander 2 2013MY",
+      "bus": "MS",
+      "can_id": "0x498",
+      "layout": "b4&0x20 main beam; b5&0x40 front fog; b0&0x08 rear fog",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/578407438714142951/"
+      ],
+      "notes": "Single author."
+    },
+    {
+      "signal": "headlights_main",
+      "platform": "Range Rover L322 2010MY",
+      "bus": "MS",
+      "can_id": "0x490-0x498",
+      "layout": "b4&0x20 fog/main (unclear); b4&0x80 auto",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/588586167608284905/"
+      ],
+      "notes": "Exact ID unclear in source."
+    },
+    {
+      "signal": "headlights_main",
+      "platform": "Jaguar XF X250",
+      "bus": "MS",
+      "can_id": "0x068",
+      "layout": "bit 56 main beam indicator; bit 59 sidelights; bit 62 auto headlights",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+      ],
+      "notes": "Cluster indicator bits."
+    },
+    {
+      "signal": "headlights_main",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source gives broadcast CAN IDs for D4. Verify by passive logging only."
+    },
+    {
+      "signal": "headlights_dipped",
+      "platform": "D3, D4, L320, L322, FL2, XF (all searched)",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No explicit dipped-beam signal found in any source."
+    },
+    {
+      "signal": "side_lights",
+      "platform": "Range Rover L322 2010MY",
+      "bus": "HS",
+      "can_id": "0x457",
+      "layout": "b2&0x20 parking lights; b2&0x02 rear fog; b7&0x20 front fog",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/588586167608284905/"
+      ],
+      "notes": "XF also uses HS 0x457 for lighting status, with different bits."
+    },
+    {
+      "signal": "side_lights",
+      "platform": "Jaguar XF X250",
+      "bus": "HS",
+      "can_id": "0x457",
+      "layout": "bit 20 (b2&0x10) sidelights; bits 21-22 auto lights mode",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+      ],
+      "notes": "Bench DBC."
+    },
+    {
+      "signal": "side_lights",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source gives broadcast CAN IDs for D4. Verify by passive logging only. Candidate to look for: HS 0x457."
+    },
+    {
+      "signal": "interior_light",
+      "platform": "Discovery 3 2006 4.4 V8",
+      "bus": "MS",
+      "can_id": "0x08AC0AB0",
+      "layout": "b0: 0x01 off, 0x02 auto, 0x03 follow-me-home",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/578407713592049777/"
+      ],
+      "notes": "Single author."
+    },
+    {
+      "signal": "interior_light",
+      "platform": "Range Rover L322 2010MY",
+      "bus": "MS",
+      "can_id": "0x490-0x498",
+      "layout": "b3&0x10 interior auto/off",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/588586167608284905/"
+      ],
+      "notes": "Exact ID unclear in source."
+    },
+    {
+      "signal": "interior_light",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source gives broadcast CAN IDs for D4. Verify by passive logging only."
+    },
+    {
+      "signal": "eas_height_rl",
+      "platform": "Discovery 3 2007 2.7 TDV6 AUS",
+      "bus": "HS",
+      "can_id": "0x12E9E6A0",
+      "layout": "b1, 8 bit; frame DLC 8, about 175 ms",
+      "scaling": "raw counts; normal about 184-214",
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/jcianci12/discovery-3",
+        "https://www.drive2.ru/b/578407713592049777/"
+      ],
+      "notes": "Two sources agree 0x12E9E6A0 is EAS-related (probable); per-corner layout from jcianci12 DBC only. Own analysis of public captures: access 95/99/90/9D, normal CA/CA/BE/CC, off-road F6/FA/F0/F7 (b1/b3/b5/b7)."
+    },
+    {
+      "signal": "eas_height_rr",
+      "platform": "Discovery 3 2007 2.7 TDV6 AUS",
+      "bus": "HS",
+      "can_id": "0x12E9E6A0",
+      "layout": "b3, 8 bit; frame DLC 8, about 175 ms",
+      "scaling": "raw counts; normal about 184-214",
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/jcianci12/discovery-3",
+        "https://www.drive2.ru/b/578407713592049777/"
+      ],
+      "notes": "Two sources agree 0x12E9E6A0 is EAS-related (probable); per-corner layout from jcianci12 DBC only. Own analysis of public captures: access 95/99/90/9D, normal CA/CA/BE/CC, off-road F6/FA/F0/F7 (b1/b3/b5/b7)."
+    },
+    {
+      "signal": "eas_height_fr",
+      "platform": "Discovery 3 2007 2.7 TDV6 AUS",
+      "bus": "HS",
+      "can_id": "0x12E9E6A0",
+      "layout": "b5, 8 bit; frame DLC 8, about 175 ms",
+      "scaling": "raw counts; normal about 184-214",
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/jcianci12/discovery-3",
+        "https://www.drive2.ru/b/578407713592049777/"
+      ],
+      "notes": "Two sources agree 0x12E9E6A0 is EAS-related (probable); per-corner layout from jcianci12 DBC only. Own analysis of public captures: access 95/99/90/9D, normal CA/CA/BE/CC, off-road F6/FA/F0/F7 (b1/b3/b5/b7)."
+    },
+    {
+      "signal": "eas_height_fl",
+      "platform": "Discovery 3 2007 2.7 TDV6 AUS",
+      "bus": "HS",
+      "can_id": "0x12E9E6A0",
+      "layout": "b7, 8 bit; frame DLC 8, about 175 ms",
+      "scaling": "raw counts; normal about 184-214",
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/jcianci12/discovery-3",
+        "https://www.drive2.ru/b/578407713592049777/"
+      ],
+      "notes": "Two sources agree 0x12E9E6A0 is EAS-related (probable); per-corner layout from jcianci12 DBC only. Own analysis of public captures: access 95/99/90/9D, normal CA/CA/BE/CC, off-road F6/FA/F0/F7 (b1/b3/b5/b7)."
+    },
+    {
+      "signal": "eas_cluster_messages",
+      "platform": "Discovery 3 2006 4.4 V8",
+      "bus": "HS",
+      "can_id": "0x12E9E6A0",
+      "layout": "b6: 0x02 fault normal height only, 0x04 fault max 30 mph, 0x08 slow down or lower, 0x10 reset height, 0x20 fault",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/578407713592049777/"
+      ],
+      "notes": "Single author."
+    },
+    {
+      "signal": "eas_height_mode",
+      "platform": "Discovery 3 2007 2.7 TDV6 AUS",
+      "bus": "HS",
+      "can_id": "0x17CCE6A0",
+      "layout": "DBC: b1 target height, b3 mode (0x00 idle, 0x60 settling, 0x65 levelling). Own capture analysis: b0 0x20 access, 0x40 normal, 0x50 off-road; b1 0x97/0xC8/0xF6; b5 0x96/0xC8/0xFF",
+      "scaling": "raw",
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/jcianci12/discovery-3"
+      ],
+      "notes": "DLC 6, about 300 ms. Own interpretation of public captures; not validated."
+    },
+    {
+      "signal": "eas_compressor",
+      "platform": "Discovery 3 2007 2.7 TDV6 AUS",
+      "bus": "HS",
+      "can_id": "0x17C10030",
+      "layout": "b0: 0x24 off, 0x20 on",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/jcianci12/discovery-3"
+      ],
+      "notes": "Not present in the public captures."
+    },
+    {
+      "signal": "eas_pressure_valve",
+      "platform": "Discovery 3 2007 2.7 TDV6 AUS",
+      "bus": "HS",
+      "can_id": "0x04C1F6B0",
+      "layout": "b1 pressure, b3 valve selector, b4-b5 slow pressure",
+      "scaling": "raw",
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/jcianci12/discovery-3"
+      ],
+      "notes": "DBC only."
+    },
+    {
+      "signal": "eas_status_counter",
+      "platform": "Discovery 3 2007 2.7 TDV6 AUS",
+      "bus": "HS",
+      "can_id": "0x17C404B0",
+      "layout": "b0 state, b1 value, b2 counter, b6 status",
+      "scaling": "raw",
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/jcianci12/discovery-3"
+      ],
+      "notes": "Shows a rolling counter in an EAS frame."
+    },
+    {
+      "signal": "eas_height_mode",
+      "platform": "Range Rover L322 2010MY",
+      "bus": "HS",
+      "can_id": "0x346",
+      "layout": "b0: 0x0B access, 0x0C normal, 0x0D off-road, 0x20 fault, 0x40 normal height only, 0x60 max 50 km/h; b5: 1 low lock, 2 low, 3 highway, 5 high, 6 rising",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/588586167608284905/"
+      ],
+      "notes": "Single author; source admits uncertain attributions."
+    },
+    {
+      "signal": "eas_height_mode",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "HS",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source gives broadcast CAN IDs for D4. Verify by passive logging only."
+    },
+    {
+      "signal": "eas_height_fl",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "HS",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source gives broadcast CAN IDs for D4. Verify by passive logging only."
+    },
+    {
+      "signal": "eas_height_fr",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "HS",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source gives broadcast CAN IDs for D4. Verify by passive logging only."
+    },
+    {
+      "signal": "eas_height_rl",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "HS",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source gives broadcast CAN IDs for D4. Verify by passive logging only."
+    },
+    {
+      "signal": "eas_height_rr",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "HS",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source gives broadcast CAN IDs for D4. Verify by passive logging only."
+    },
+    {
+      "signal": "eas_height_mode_uds",
+      "platform": "Land Rover LR4 2016 3.0 petrol US",
+      "bus": "HS",
+      "can_id": "0x7D3",
+      "layout": "UDS DID 3B3C bitfield: 1 normal, 2 off-road, 4 access, 0x0D transit; DID 3B01: 0x100 normal, 0x400 off-road, 0x800 access",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/mwvolo/Land-Rover-LR4"
+      ],
+      "notes": "Request-based. Different engine and market. Must pass DCX policy."
+    },
+    {
+      "signal": "eas_height_front_rear_uds",
+      "platform": "Land Rover LR4 2016 3.0 petrol US",
+      "bus": "HS",
+      "can_id": "0x7D3",
+      "layout": "UDS DID 3B71 front, 3B72 rear",
+      "scaling": "inverted, scale unknown",
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/mwvolo/Land-Rover-LR4"
+      ],
+      "notes": "Request-based."
+    },
+    {
+      "signal": "eas_corner_pressure_uds",
+      "platform": "Land Rover LR4 2016 3.0 petrol US",
+      "bus": "HS",
+      "can_id": "0x7D3",
+      "layout": "UDS DID 3B03-3B06",
+      "scaling": "/5 psi",
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/mwvolo/Land-Rover-LR4"
+      ],
+      "notes": "Request-based."
+    },
+    {
+      "signal": "eas_switch_request",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [
+        "https://landroverforums.com/forum/attachments/lr4-38/front-suspension-dropping-overnight-119596/d4workshopmanual-suspension2-57625d1700668713",
+        "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf"
+      ],
+      "notes": "Conflict: workshop manual extract describes a hardwired raise/lower switch with separate earth paths; MY2011 wiring diagram shows centre console switch pack S350 on HS CAN. Which applies to 2016 is unknown."
+    },
+    {
+      "signal": "eas_can_inputs",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "HS",
+      "can_id": null,
+      "layout": "Longitudinal and lateral acceleration, steering angle, wheel speed, vehicle speed, door open",
+      "scaling": null,
+      "level": "documented",
+      "sources": [
+        "https://landroverforums.com/forum/attachments/lr4-38/front-suspension-dropping-overnight-119596/d4workshopmanual-suspension2-57625d1700668713"
+      ],
+      "notes": "Workshop manual lists these HS CAN inputs to EAS. IDs unknown."
+    },
+    {
+      "signal": "eas_speed_limits",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": "Normal 10-160 km/h; off-road selectable <40 km/h, warning 40-45, auto lower >50; access full <8 km/h, partial <20, waits up to 1 min >20, rises >10 km/h, selectable up to 40 s after ignition off if driver door not opened; crawl select <35 km/h, warning 30-35, cancel >40; extended exits after >3 km/h for 45 s; high-speed lowering >160 km/h for >5 s, return <130 km/h for >30 s; fault mode max 50 km/h",
+      "scaling": null,
+      "level": "documented",
+      "sources": [
+        "https://landroverforums.com/forum/attachments/lr4-38/front-suspension-dropping-overnight-119596/d4workshopmanual-suspension2-57625d1700668713",
+        "https://topix.landrover.jlrext.com/topix/service/procedure/124707/PDF/7086ec22-d124-40ad-a2b8-52c962ebefbf/en_GB?page=1"
+      ],
+      "notes": "Workshop manual extract does not state model year; some rules are marked as later software. Trailer socket in use inhibits automatic changes."
+    },
+    {
+      "signal": "auto_access_height",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [
+        "https://landroverforums.com/forum/attachments/lr4-38/front-suspension-dropping-overnight-119596/d4workshopmanual-suspension2-57625d1700668713",
+        "https://www.rrsport.co.uk/forum/post582417.html",
+        "https://static.nhtsa.gov/odi/tsbs/2021/MC-10187959-0001.pdf"
+      ],
+      "notes": "No automatic lowering to access on parking found for D4. Manual access selection up to 40 s after ignition off and remote raise/lower with smart key are documented. Auto access height exists on 2021 Velar (TSB N534)."
+    },
+    {
+      "signal": "ambient_temp",
+      "platform": "Discovery 3 2006 4.4 V8",
+      "bus": "MS",
+      "can_id": "0x06840BE0",
+      "layout": "b2; b4&0x30 = valid",
+      "scaling": "unknown; source states range -40 to 417 F",
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/578407713592049777/"
+      ],
+      "notes": "Single author."
+    },
+    {
+      "signal": "ambient_temp",
+      "platform": "Range Rover L322 2010MY / Freelander 2 2013MY",
+      "bus": "MS",
+      "can_id": "0x4E1",
+      "layout": "b7; sign/range flags in b6",
+      "scaling": "b7/4 (negative formula unclear)",
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/588586167608284905/",
+        "https://www.drive2.ru/b/578407438714142951/"
+      ],
+      "notes": "Same author for both platforms."
+    },
+    {
+      "signal": "ambient_temp",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source gives broadcast CAN IDs for D4. Verify by passive logging only. Candidate to look for: MS 0x4E1."
+    },
+    {
+      "signal": "ambient_temp_uds",
+      "platform": "Land Rover LR4 2016 3.0 petrol US",
+      "bus": "HS",
+      "can_id": "0x7E0",
+      "layout": "UDS DID F446, byte A",
+      "scaling": "A-40 degC",
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/mwvolo/Land-Rover-LR4"
+      ],
+      "notes": "Request-based. Same as OBD PID 0x46 formula."
+    },
+    {
+      "signal": "ignition_state",
+      "platform": "Range Rover L322 2010MY / Jaguar XF X250",
+      "bus": "HS",
+      "can_id": "0x477",
+      "layout": "b6&0x10 ignition on (bit 52); b6&0x08 start/stop button (bit 51)",
+      "scaling": null,
+      "level": "probable",
+      "sources": [
+        "https://www.drive2.ru/b/588586167608284905/",
+        "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+      ],
+      "notes": "Two independent sources agree on bits."
+    },
+    {
+      "signal": "ignition_state",
+      "platform": "Range Rover L322 2010MY",
+      "bus": "MS",
+      "can_id": "0x0B8",
+      "layout": "b1&0x02 ignition; b1&0x04 key",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/588586167608284905/"
+      ],
+      "notes": "Single author."
+    },
+    {
+      "signal": "ignition_state",
+      "platform": "Freelander 2 2013MY",
+      "bus": "MS",
+      "can_id": "0x0B8",
+      "layout": "b0: 0x14 key inserted, 0x16-0x18 engine running",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://www.drive2.ru/b/578407438714142951/"
+      ],
+      "notes": "Single author."
+    },
+    {
+      "signal": "power_mode",
+      "platform": "Jaguar XF X250",
+      "bus": "MS",
+      "can_id": "0x088",
+      "layout": "b2 low nibble power mode; b1 rolling counter; b3 complement of power mode; b4 high nibble derived counter",
+      "scaling": null,
+      "level": "hypothesis",
+      "sources": [
+        "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+      ],
+      "notes": "Example of counter plus complement protection on a JLR MS frame."
+    },
+    {
+      "signal": "ignition_state",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source gives broadcast CAN IDs for D4. Verify by passive logging only. Candidate to look for: HS 0x477."
+    },
+    {
+      "signal": "ffbh_bus",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU (MY2011 wiring diagram)",
+      "bus": "MS",
+      "can_id": null,
+      "layout": "Fuel fired booster heater H115 (diesel) is an MS CAN node",
+      "scaling": null,
+      "level": "documented",
+      "sources": [
+        "https://www.disco3.co.uk/gallery/albums/userpics/51608/L319_Discovery_4_MY2011_Electric_Diagram_EN_All_Engines_VIN_551545_-.pdf"
+      ],
+      "notes": "From research report 01."
+    },
+    {
+      "signal": "ffbh_control",
+      "platform": "Discovery 3 L319",
+      "bus": "MS",
+      "can_id": null,
+      "layout": "ATCM sends operating mode to FFBH; FFBH sends status; RCM crash and IPC low fuel messages inhibit",
+      "scaling": null,
+      "level": "documented",
+      "sources": [
+        "https://workshop-manuals.com/landrover/lr3/412-02b_auxiliary_heating/description_and_operation/",
+        "https://workshop-manuals.com/landrover/lr3/412-02b_auxiliary_heating/description_and_operation/page_2245/"
+      ],
+      "notes": "Message IDs and contents unknown (list is an image). Battery window 10.25-15.5 V. Lockout after 3 failed starts."
+    },
+    {
+      "signal": "ffbh_state",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "MS",
+      "can_id": null,
+      "layout": null,
+      "scaling": null,
+      "level": "unknown",
+      "sources": [],
+      "notes": "No public source gives broadcast CAN IDs for D4. Verify by passive logging only."
+    },
+    {
+      "signal": "ffbh_wbus",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": "W-Bus single wire at pin 2 of FFBH 8-pin connector, fitted as standard on D4",
+      "scaling": "2400 baud 8E1, XOR checksum (generic Webasto W-Bus)",
+      "level": "hypothesis",
+      "sources": [
+        "https://www.disco3.co.uk/wiki/Fuel_Burning_Heater",
+        "https://github.com/H4jen/webasto",
+        "https://sourceforge.net/projects/libwbus/"
+      ],
+      "notes": "D4 wiring claim from community wiki. W-Bus serial format from H4jen/libwbus (probable for Webasto generally). W-Bus is not CAN."
+    },
+    {
+      "signal": "ffbh_timed_climate",
+      "platform": "Discovery 4 L319 2016 3.0 TDV6 EU",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": "Engine off; +15 to -20 degC heats cabin; below -20 degC engine first; above 15 degC ventilates; 30 min cycle; Timer 1/2; remote handset about 100 m, up to 3; inhibited by low fuel or low battery; suspended if not driven 24 h; off when engine starts",
+      "scaling": null,
+      "level": "documented",
+      "sources": [
+        "https://topix.landrover.jlrext.com/topix/service/procedure/124707/PDF/1002aa83-d247-485d-b888-84cefbb3c49f/en_GB?page=1"
+      ],
+      "notes": "D4 MY2010 owner's handbook. Whether the owner's car has the option depends on equipment and CCF (forum: CCF enable plus remote LR083895/LR033464, hypothesis)."
+    },
+    {
+      "signal": "duplicate_id_risk",
+      "platform": "CAN generic (applies to D4)",
+      "bus": "unknown",
+      "can_id": null,
+      "layout": "Two transmitters with the same ID and different data cause bit errors and error frames; TEC >127 error passive, >255 bus-off",
+      "scaling": null,
+      "level": "documented",
+      "sources": [
+        "https://edisciplinas.usp.br/pluginfile.php/4302732/mod_resource/content/2/can2spec%20%20-%20Bosch.pdf",
+        "https://rtcl.eecs.umich.edu/rtclweb/assets/publications/2016/ktcho_busoff_CCS_16.pdf"
+      ],
+      "notes": "Standard CAN behaviour. Bus-off of the genuine ECU removes its messages and causes lost-communication DTCs in other modules. DCX never transmits on the vehicle."
+    },
+    {
+      "signal": "counter_checksum_risk",
+      "platform": "JLR 11-bit platforms (L322, XF X250, Range Rover selector)",
+      "bus": "HS",
+      "can_id": "0x3F3 / 0x312 / 0x088",
+      "layout": "Rolling counters, checksum and complement bytes",
+      "scaling": null,
+      "level": "probable",
+      "sources": [
+        "https://github.com/SomersetEV/LandRover-rotary-gear-change",
+        "https://github.com/fsfarmscaper/jaguar-xf-x250-can",
+        "https://www.drive2.ru/b/588586167608284905/"
+      ],
+      "notes": "Selector in SomersetEV only works when the counter matches. Receiver reaction on D4 unknown."
+    }
+  ]
+}

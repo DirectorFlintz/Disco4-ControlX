@@ -11,6 +11,18 @@ private let parked: [String: SignalReading] = [
 @Suite struct SignalCatalogTests {
     let catalog = SignalCatalog.bundled
 
+    @Test func `sibling candidates stay hints`() throws {
+        let doors = try #require(catalog["door_fl"])
+        #expect(doors.candidates.contains { $0.canID == "0x337" })
+        #expect(catalog.knownUses(of: 0x337).contains { $0.signal.id == "door_fl" })
+        for signal in catalog.signals {
+            #expect(signal.vehicle == nil, "\(signal.id) must not decode on the car before it is verified")
+            for candidate in signal.candidates {
+                #expect(candidate.sourceLevel != .verified, "\(signal.id) \(candidate.canID)")
+            }
+        }
+    }
+
     @Test func `vehicle profile stays empty until a signal is verified on the car`() {
         #expect(!catalog.signals.isEmpty)
         for signal in catalog.signals {
@@ -60,7 +72,7 @@ private let parked: [String: SignalReading] = [
         sim.mutateState { $0.doors["tailgate"] = 1 }
         run(0.5)
         #expect(catalog["tailgate"]?.label(tracker.value("tailgate")) == "Åpen")
-        sim.receive(CANFrame(id: 0x3F0, data: [3]))
+        sim.receive(CANFrame(id: 0x6F0, data: [3]))
         run(4)
         #expect(tracker.value("eas_height_mode") == 1)
         #expect((tracker.value("eas_height_fl") ?? 0) < -40)
@@ -69,7 +81,7 @@ private let parked: [String: SignalReading] = [
     @Test func `simulated car refuses access height at speed`() {
         var state = SimulatedVehicleState()
         state.speedKmh = 60
-        state.applySwitch(id: 0x3F0, command: 3)
+        state.applySwitch(id: 0x6F0, command: 3)
         #expect(state.easMode == 0)
     }
 }
@@ -92,7 +104,10 @@ private let parked: [String: SignalReading] = [
             == "status 'unrecorded' er for lav for vehicle")
         let index = try #require(catalog.controls.firstIndex { $0.id == "eas_access" })
         catalog.controls[index].status = .vehicleVerified
-        catalog.controls[index].vehicleFrame = ControlFrame(bus: "HS", canID: "0x2F4", data: "03", repeatCount: 1, intervalMs: 50)
+        var frame = ControlFrame(bus: "HS", canID: "0x2F4", data: "03", repeatCount: 1, intervalMs: 50)
+        frame.counterOrChecksum = false
+        frame.otherSender = false
+        catalog.controls[index].vehicleFrame = frame
         let unverified = ControlPolicy.evaluate("eas_access", target: .vehicle, state: parked, confirmed: true, catalog: catalog)
         #expect(!unverified.allowed)
         #expect(unverified.failed.allSatisfy { $0.contains("ikke verifisert") })
@@ -133,6 +148,32 @@ private let parked: [String: SignalReading] = [
         var real = AutoAccess(enabled: true)
         let realFired = real.update(target: .vehicle, state: parked.mapValues { .init(value: $0.value, origin: .unknown) })
         #expect(!realFired)
+    }
+
+    @Test func `matches shared policy v2 frame vectors`() throws {
+        let url = try #require(Bundle.module.url(forResource: "control_frames_v2", withExtension: "json", subdirectory: "Resources"))
+        let vectors = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [[String: Any]])
+        #expect(vectors.count >= 10)
+        for vector in vectors {
+            let real = try #require(vector["real"] as? Bool)
+            var frame: ControlFrame?
+            if let raw = vector["frame"] as? [String: Any] {
+                frame = try JSONDecoder().decode(ControlFrame.self, from: JSONSerialization.data(withJSONObject: raw))
+            }
+            let expected = vector["reason"] as? String
+            #expect(ControlPolicy.checkFrame(frame, real: real) == expected, "\(vector)")
+        }
+    }
+
+    @Test func `real frames need counter and sender facts`() {
+        var frame = ControlFrame(bus: "MS", canID: "0x123", data: "01", repeatCount: 1, intervalMs: 50)
+        #expect(ControlPolicy.checkFrame(frame) == nil)
+        #expect(ControlPolicy.checkFrame(frame, real: true) == "ukjent om meldingen har teller eller sjekksum")
+        frame.counterOrChecksum = false
+        frame.otherSender = true
+        #expect(ControlPolicy.checkFrame(frame, real: true) == "en annen modul sender samme ID")
+        frame.otherSender = false
+        #expect(ControlPolicy.checkFrame(frame, real: true) == nil)
     }
 
     @Test func `matches shared policy v2 vectors`() throws {
@@ -181,7 +222,7 @@ private let parked: [String: SignalReading] = [
             run(3)
         }
         let best = try #require(SignalDiscovery.candidates(frames, markers: markers).first)
-        #expect((best.canID, best.byte, best.bit) == (0x2A0, 0, 2))
+        #expect((best.canID, best.byte, best.bit) == (0x6A0, 0, 2))
         #expect(best.markerHits == 4)
     }
 

@@ -18,9 +18,12 @@ Read `docs/sikkerhetspolicy.md` first. Then check the diff against each item and
 
 - Controls only send recorded driver-request frames from `data/control_catalog.json` through `ControlPolicy.evaluate` / `control_policy.evaluate_control`. No UDS 2E/2F, no OBD 08, nothing in 0x700–0x7FF.
 - No control gets a `vehicle_frame` or `vehicle_verified` status without a logged experiment with before/after capture and readback.
+- A `vehicle_frame` must record `counter_or_checksum: false` and `other_sender: false`. Missing or true blocks sending to vehicle and bench (`check_frame(real=True)` / `checkFrame(real: true)`).
+- Never send chassis signals (speed, acceleration, steering angle, gear, EPB). `vehicle_candidates` from sibling platforms stay hypotheses and are never decoded or sent.
+- Simulator IDs stay in 0x6A0–0x6F3, clear of published JLR IDs (`test_simulator_ids_avoid_known_jlr_ids`).
 - Preconditions on the vehicle trust only `verified` signals. Simulated values never count for the vehicle.
 - Refused list stays: holding EAS height above the car's speed limits, direct actuator I/O, free writes/CCF, locks/keys/immobiliser, airbags/brakes/steering.
-- `spec/test-vectors/control_policy_v2.json` passes in Python and Swift.
+- `spec/test-vectors/control_policy_v2.json` and `control_frames_v2.json` pass in Python and Swift.
 - The app never sends raw bytes for a control to the gateway, only a catalog key (planned CONTROL_REQUEST).
 
 ## 2. Gateway and firmware

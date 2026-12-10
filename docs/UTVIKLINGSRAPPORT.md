@@ -12,9 +12,9 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 
 | Del | Status | Testet |
 |---|---|---|
-| iPhone-app (SwiftUI, iOS 18+) | Alle hovedvisninger virker mot innebygd simulator, også status og styring | Bygget i Xcode 27.2 og kjørt i iOS-simulatoren (iPhone 18 Pro). 62 enhetstester i DCXKit |
+| iPhone-app (SwiftUI, iOS 18+) | Alle hovedvisninger virker mot innebygd simulator, også status og styring | Bygget i Xcode 27.2 og kjørt i iOS-simulatoren (iPhone 18 Pro). 65 enhetstester i DCXKit |
 | ESP32-C6-gateway (fastvare) | Hele fastvaren bygger med ESP-IDF v6.1.1 uten advarsler | 211 sjekker i C-kjernen (clang, ASan, UBSan, `-Werror`). Ikke testet på maskinvare |
-| Forskningslab (Python) | Virtuell buss, simulerte ECU-er, emulator, analyse, signalsøk, fuzzing og AI | 91 tester |
+| Forskningslab (Python) | Virtuell buss, simulerte ECU-er, emulator, analyse, signalsøk, fuzzing og AI | 94 tester |
 
 **Ingen data er verifisert på bilen.** Alt som gjelder bilen spesifikt, er merket *Sannsynlig* eller *Hypotese* til eksperimentene EXP-001 og EXP-002 er gjennomført.
 
@@ -128,6 +128,9 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 - Policy v2 i Python (`control_policy.py`) og Swift (`ControlPolicy.swift`), med felles testvektorer.
 - Signalsøk med markører (`discover.py`, `SignalDiscovery.swift`, kommando `dcxlab discover`).
 - Simulatoren kringkaster statusrammer direkte fra katalogen, og reagerer på syntetiske bryter-meldinger med egne fartsgrenser.
+- Forskningsrapport 03 (`docs/research/03-signaler-og-styring.md`, `signal_findings.json`): 103 funn. Ingen offentlige D4-ID-er. ID-er fra søskenbiler ligger som `vehicle_candidates` i signalkatalogen, alltid som hypoteser. D4-fartsgrensene for luftfjæringen er dokumentert og brukt i simulatoren.
+- Policy v2 krever at en bryter-melding er målt uten teller og sjekksum, og at ingen annen modul sender samme ID.
+- Simulatorens syntetiske ID-er er flyttet til 0x6A0–0x6F3, bort fra publiserte JLR-ID-er.
 - Appen: «Status og styring» (fra Oversikt og Mer) og «Finn signal». Automatisk tilgangshøyde kan slås på mot simulatoren. Den utløses bare når bilen settes i park, ikke når den slås på mens bilen allerede står parkert.
 
 ![Status og styring i simulator](skjermbilde-status.png)
@@ -146,9 +149,9 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 
 | Suite | Resultat | Kommando |
 |---|---|---|
-| Python-lab | 91 tester OK | `cd lab && python3 -m unittest discover -s tests` |
+| Python-lab | 94 tester OK | `cd lab && python3 -m unittest discover -s tests` |
 | C-kjerne (ASan/UBSan) | 211 sjekker, 0 feil | `make -C firmware/host-tests` |
-| DCXKit | 62 tester OK (50 + 12) | `cd ios/Packages/DCXKit && swift test` |
+| DCXKit | 65 tester OK (53 + 12) | `cd ios/Packages/DCXKit && swift test` |
 | iOS-app | BUILD SUCCEEDED | `xcodebuild … -scheme DiscoveryControlX` |
 | ESP32-C6-fastvare | Bygger med ESP-IDF v6.1.1, 0 advarsler med `-Wextra -Werror`. Bilbygg og benkbygg med deep sleep | `idf.py build` i `firmware/dcx-gateway` |
 | Manuell test i simulator | Oversikt, Live, Diagnose, Mekaniker, ECU-utforsker og Status og styring virker mot simulert bil. Innvendig lys ble slått på fra appen og lest tilbake. Automatisk tilgangshøyde utløste én gang da simulatorbilen parkerte etter kjøring | Skjermbilder i `docs/` |
@@ -185,9 +188,11 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 | Bruker bilen smartlading? | Spenningsterskler for parkering | Logg spenning over flere turer |
 | Oppfører NimBLE, TWAI og ADC seg som forventet på ekte ESP32-C6? | Koden kompilerer, men er ikke kjørt | Flash et C6-kort og test på benk |
 | Hvilestrøm for gatewayen | Krav: ≤ 1 mA ved parkering | Mål på benk |
-| Hvilke biter viser dører, vinduer, lys, gir, parkeringsbrems og luftfjæring? | Statusskjermen og forutsetningene for styring | EXP-003 med «Finn signal» |
-| Sender høydebryteren og nøkkelens vindusfunksjon en melding på bussen? | Avgjør om policy v2-styring er mulig for disse | EXP-004 og EXP-005 |
-| Har bilen en vatermodus eller automatisk tilgangshøyde fra fabrikk? | Avgjør om DCX trenger egen logikk | `docs/research/03-signaler-og-styring.md` |
+| Bruker D4 2016 11-bit eller 29-bit ID-er? D3 bruker 29-bit (sannsynlig) | Avgjør hvilke kandidater som er relevante | IDE-biten i opptaket fra EXP-001 |
+| Hvilke biter viser dører, vinduer, lys, gir, parkeringsbrems og luftfjæring? Ingen offentlige D4-ID-er finnes. Søskenbiler bruker blant annet 0x337 (dører), 0x295 (turtall), 0x477 (tenning) og 0x3B9 (EPB) | Statusskjermen og forutsetningene for styring | EXP-003 med «Finn signal», som viser kandidatene som hint |
+| Sender høydebryteren og nøkkelens vindusfunksjon en melding på bussen? Kildene er uenige om høydebryteren er kablet eller sitter på HS CAN (S350) | Avgjør om policy v2-styring er mulig. Meldinger med teller, sjekksum eller en annen sender kan ikke brukes | EXP-004 og EXP-005 |
+| Har bilen en vatermodus eller automatisk tilgangshøyde fra fabrikk? Ikke funnet for D4 (rapport 03 §3.1). Finnes på Velar 2021 | DCX må ha egen logikk i gatewayen | Ingen. Bekreft i bilens meny |
+| Hvilken melding styrer motorvarmeren (FFBH) på MS CAN? | Fjernstart fra appen | Passiv logg mens tidsuret starter varmeren |
 
 ---
 

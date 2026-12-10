@@ -1,6 +1,6 @@
 {
   "schema": "dcx.signals.v1",
-  "note": "Signalkatalog. 'simulator' er syntetiske meldinger fra DCX-simulatoren og sier ingenting om bilen. 'vehicle' er tom til signalet er funnet ved passiv logging på bilen og bekreftet med eksperiment. Bitkonvensjon: les 'length' biter fra heltallet bygget av bytes fra 'byte' i 'byte_order', skiftet 'bit' plasser fra minst signifikante bit. Verdi = rå * scale + offset.",
+  "note": "Signalkatalog. 'simulator' er syntetiske meldinger fra DCX-simulatoren og sier ingenting om bilen. 'vehicle' er tom til signalet er funnet ved passiv logging på bilen og bekreftet med eksperiment. Bitkonvensjon: les 'length' biter fra heltallet bygget av bytes fra 'byte' i 'byte_order', skiftet 'bit' plasser fra minst signifikante bit. Verdi = rå * scale + offset. vehicle_candidates er ID-er fra søskenbiler (D3, L322, XF, FL2). For D4 er de alltid hypoteser og brukes bare som hint når du leter med markører. De dekodes aldri og sendes aldri.",
   "systems": {
     "powertrain": "Drivlinje",
     "electrical": "Elektrisk",
@@ -35,8 +35,47 @@
       },
       "obd_fallback": "0D",
       "experiment": "EXP-001",
-      "sources": [],
-      "notes": ""
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "",
+      "vehicle_candidates": [
+        {
+          "platform": "Discovery 3 2006 4.4 V8",
+          "bus": "HS",
+          "can_id": "0x0BD5FDF0",
+          "layout": "b4-b5 as b4*255+b5; b6&0x30 = speed valid",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407713592049777/",
+            "https://github.com/jcianci12/discovery-3"
+          ]
+        },
+        {
+          "platform": "Range Rover L322 2010MY",
+          "bus": "HS",
+          "can_id": "0x29B",
+          "layout": "b6-b7; b1&0x30 = speed available",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/",
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        },
+        {
+          "platform": "Jaguar XF X250 (JLR sibling)",
+          "bus": "HS",
+          "can_id": "0x20B",
+          "layout": "Motorola start bit 55, 16 bit (b6-b7)",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        }
+      ]
     },
     {
       "id": "engine_rpm",
@@ -61,8 +100,58 @@
       },
       "obd_fallback": "0C",
       "experiment": "EXP-001",
-      "sources": [],
-      "notes": ""
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "",
+      "vehicle_candidates": [
+        {
+          "platform": "Discovery 3 2006 4.4 V8",
+          "bus": "HS",
+          "can_id": "0x17BDFFE0",
+          "layout": "b2-b3 as b2*255+b3; b4&0x02 = tach valid",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407713592049777/"
+          ]
+        },
+        {
+          "platform": "Discovery 3 2007 2.7 TDV6 AUS",
+          "bus": "HS",
+          "can_id": "0x108CF1F0",
+          "layout": "b5-b6 u16 big-endian; idle 0xC821",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/jcianci12/discovery-3",
+            "https://www.drive2.ru/b/578407713592049777/"
+          ]
+        },
+        {
+          "platform": "Range Rover L322 2010MY / Jaguar XF X250",
+          "bus": "HS",
+          "can_id": "0x295",
+          "layout": "b6-b7, 13 bit, max 0x1FFF (XF: Motorola start bit 52, 13 bit)",
+          "source_level": "probable",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/",
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        },
+        {
+          "platform": "Freelander 2 2013MY",
+          "bus": "HS",
+          "can_id": "0x100",
+          "layout": "b4-b5",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407438714142951/"
+          ]
+        }
+      ]
     },
     {
       "id": "gear_position",
@@ -81,7 +170,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2A0",
+        "can_id": "0x6A0",
         "byte": 1,
         "bit": 0,
         "length": 8,
@@ -93,8 +182,58 @@
       },
       "obd_fallback": null,
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": "Brukes som forutsetning (P) for styring."
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "Brukes som forutsetning (P) for styring.",
+      "vehicle_candidates": [
+        {
+          "platform": "Discovery 3 2006 4.4 V8",
+          "bus": "HS",
+          "can_id": "0x0979BAB0",
+          "layout": "b0 low nibble: 0 N, 7 R, 8 P, 9 D; b3: 0x30 sport, 0x08 manual",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407713592049777/"
+          ]
+        },
+        {
+          "platform": "Discovery 3 2007 2.7 TDV6 AUS",
+          "bus": "HS",
+          "can_id": "0x17ADBF70",
+          "layout": "b0 'Shift_State'",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/jcianci12/discovery-3"
+          ]
+        },
+        {
+          "platform": "Range Rover rotary selector BH42-7E453-AJ (model not confirmed); also L322 and XF X250",
+          "bus": "HS",
+          "can_id": "0x3F3",
+          "layout": "b6 gear: 00 P, 01 R, 02 N, 04 D, 08 S; b2 rolling counter 00-0E; b3 depends on b2 (checksum); b4 FF/FE/FD/FB/F7; b7 0x80 in P",
+          "source_level": "probable",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/SomersetEV/LandRover-rotary-gear-change",
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can",
+            "https://www.drive2.ru/b/588586167608284905/"
+          ]
+        },
+        {
+          "platform": "Freelander 2 2013MY",
+          "bus": "HS",
+          "can_id": "0x1FF",
+          "layout": "b6: 0 P, 1 R, 2 N, 3 D",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407438714142951/"
+          ]
+        }
+      ]
     },
     {
       "id": "ignition_state",
@@ -112,7 +251,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2A0",
+        "can_id": "0x6A0",
         "byte": 3,
         "bit": 0,
         "length": 8,
@@ -124,8 +263,57 @@
       },
       "obd_fallback": null,
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": ""
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "",
+      "vehicle_candidates": [
+        {
+          "platform": "Range Rover L322 2010MY / Jaguar XF X250",
+          "bus": "HS",
+          "can_id": "0x477",
+          "layout": "b6&0x10 ignition on (bit 52); b6&0x08 start/stop button (bit 51)",
+          "source_level": "probable",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/",
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        },
+        {
+          "platform": "Range Rover L322 2010MY",
+          "bus": "MS",
+          "can_id": "0x0B8",
+          "layout": "b1&0x02 ignition; b1&0x04 key",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/"
+          ]
+        },
+        {
+          "platform": "Freelander 2 2013MY",
+          "bus": "MS",
+          "can_id": "0x0B8",
+          "layout": "b0: 0x14 key inserted, 0x16-0x18 engine running",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407438714142951/"
+          ]
+        },
+        {
+          "platform": "Jaguar XF X250",
+          "bus": "MS",
+          "can_id": "0x088",
+          "layout": "b2 low nibble power mode; b1 rolling counter; b3 complement of power mode; b4 high nibble derived counter",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        }
+      ]
     },
     {
       "id": "battery_voltage",
@@ -151,7 +339,8 @@
       "obd_fallback": "42",
       "experiment": "EXP-001",
       "sources": [],
-      "notes": ""
+      "notes": "",
+      "vehicle_candidates": []
     },
     {
       "id": "coolant_temp",
@@ -177,7 +366,8 @@
       "obd_fallback": "05",
       "experiment": "EXP-001",
       "sources": [],
-      "notes": ""
+      "notes": "",
+      "vehicle_candidates": []
     },
     {
       "id": "epb_state",
@@ -195,7 +385,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2A0",
+        "can_id": "0x6A0",
         "byte": 2,
         "bit": 0,
         "length": 8,
@@ -207,8 +397,46 @@
       },
       "obd_fallback": null,
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": "Brukes som forutsetning for automatisk tilgangshøyde."
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "Brukes som forutsetning for automatisk tilgangshøyde.",
+      "vehicle_candidates": [
+        {
+          "platform": "Discovery 3 2006 4.4 V8",
+          "bus": "HS",
+          "can_id": "0x17B452B0",
+          "layout": "b4 status codes 0x01 (applied warning) to 0x0A; b5: 0x04 red flashing, 0x08 red, 0x10 auto P, 0x20 yellow",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407713592049777/"
+          ]
+        },
+        {
+          "platform": "Range Rover L322 2010MY / Jaguar XF X250",
+          "bus": "HS",
+          "can_id": "0x3B9",
+          "layout": "XF: bit 48 yellow fault, bit 49 red, b7 low nibble warning state, bits 40-41 chimes",
+          "source_level": "probable",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/",
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        },
+        {
+          "platform": "Freelander 2 2013MY",
+          "bus": "HS",
+          "can_id": "0x369",
+          "layout": "b0: 0x02 released, 0x04 blinking; b6 service/fault",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407438714142951/"
+          ]
+        }
+      ]
     },
     {
       "id": "door_fl",
@@ -224,7 +452,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2A0",
+        "can_id": "0x6A0",
         "byte": 0,
         "bit": 0,
         "length": 1,
@@ -236,8 +464,57 @@
       },
       "obd_fallback": null,
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": ""
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "",
+      "vehicle_candidates": [
+        {
+          "platform": "Range Rover L322 2010MY / Jaguar XF X250",
+          "bus": "HS",
+          "can_id": "0x337",
+          "layout": "b2 & 0x01 (bit 16)",
+          "source_level": "probable",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/",
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        },
+        {
+          "platform": "Discovery 3 2006 4.4 V8",
+          "bus": "MS",
+          "can_id": "0x08AC0AB0",
+          "layout": "FL: b3&0x20 / b4&0x40; rear door: b4&0x80; FR: b5&0x01; tailgate: b5&0x04; bonnet: b1&0x40",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407713592049777/"
+          ]
+        },
+        {
+          "platform": "Freelander 2 2013MY",
+          "bus": "MS",
+          "can_id": "0x0B8",
+          "layout": "b7: 0x01 FL, 0x02 FR, 0x04 RL, 0x08 RR, 0x10 tailgate, 0x20 bonnet",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407438714142951/"
+          ]
+        },
+        {
+          "platform": "Jaguar XF X250",
+          "bus": "MS",
+          "can_id": "0x0A8",
+          "layout": "bits 40-45 (b5): FL, FR, RL, RR, trunk, hood (closed)",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        }
+      ]
     },
     {
       "id": "door_fr",
@@ -253,7 +530,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2A0",
+        "can_id": "0x6A0",
         "byte": 0,
         "bit": 1,
         "length": 1,
@@ -265,8 +542,57 @@
       },
       "obd_fallback": null,
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": ""
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "",
+      "vehicle_candidates": [
+        {
+          "platform": "Range Rover L322 2010MY / Jaguar XF X250",
+          "bus": "HS",
+          "can_id": "0x337",
+          "layout": "b2 & 0x02 (bit 17)",
+          "source_level": "probable",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/",
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        },
+        {
+          "platform": "Discovery 3 2006 4.4 V8",
+          "bus": "MS",
+          "can_id": "0x08AC0AB0",
+          "layout": "FL: b3&0x20 / b4&0x40; rear door: b4&0x80; FR: b5&0x01; tailgate: b5&0x04; bonnet: b1&0x40",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407713592049777/"
+          ]
+        },
+        {
+          "platform": "Freelander 2 2013MY",
+          "bus": "MS",
+          "can_id": "0x0B8",
+          "layout": "b7: 0x01 FL, 0x02 FR, 0x04 RL, 0x08 RR, 0x10 tailgate, 0x20 bonnet",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407438714142951/"
+          ]
+        },
+        {
+          "platform": "Jaguar XF X250",
+          "bus": "MS",
+          "can_id": "0x0A8",
+          "layout": "bits 40-45 (b5): FL, FR, RL, RR, trunk, hood (closed)",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        }
+      ]
     },
     {
       "id": "door_rl",
@@ -282,7 +608,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2A0",
+        "can_id": "0x6A0",
         "byte": 0,
         "bit": 2,
         "length": 1,
@@ -294,8 +620,57 @@
       },
       "obd_fallback": null,
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": ""
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "",
+      "vehicle_candidates": [
+        {
+          "platform": "Range Rover L322 2010MY / Jaguar XF X250",
+          "bus": "HS",
+          "can_id": "0x337",
+          "layout": "b2 & 0x04 (bit 18)",
+          "source_level": "probable",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/",
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        },
+        {
+          "platform": "Discovery 3 2006 4.4 V8",
+          "bus": "MS",
+          "can_id": "0x08AC0AB0",
+          "layout": "FL: b3&0x20 / b4&0x40; rear door: b4&0x80; FR: b5&0x01; tailgate: b5&0x04; bonnet: b1&0x40",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407713592049777/"
+          ]
+        },
+        {
+          "platform": "Freelander 2 2013MY",
+          "bus": "MS",
+          "can_id": "0x0B8",
+          "layout": "b7: 0x01 FL, 0x02 FR, 0x04 RL, 0x08 RR, 0x10 tailgate, 0x20 bonnet",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407438714142951/"
+          ]
+        },
+        {
+          "platform": "Jaguar XF X250",
+          "bus": "MS",
+          "can_id": "0x0A8",
+          "layout": "bits 40-45 (b5): FL, FR, RL, RR, trunk, hood (closed)",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        }
+      ]
     },
     {
       "id": "door_rr",
@@ -311,7 +686,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2A0",
+        "can_id": "0x6A0",
         "byte": 0,
         "bit": 3,
         "length": 1,
@@ -323,8 +698,57 @@
       },
       "obd_fallback": null,
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": ""
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "",
+      "vehicle_candidates": [
+        {
+          "platform": "Range Rover L322 2010MY / Jaguar XF X250",
+          "bus": "HS",
+          "can_id": "0x337",
+          "layout": "b2 & 0x08 (bit 19)",
+          "source_level": "probable",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/",
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        },
+        {
+          "platform": "Discovery 3 2006 4.4 V8",
+          "bus": "MS",
+          "can_id": "0x08AC0AB0",
+          "layout": "FL: b3&0x20 / b4&0x40; rear door: b4&0x80; FR: b5&0x01; tailgate: b5&0x04; bonnet: b1&0x40",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407713592049777/"
+          ]
+        },
+        {
+          "platform": "Freelander 2 2013MY",
+          "bus": "MS",
+          "can_id": "0x0B8",
+          "layout": "b7: 0x01 FL, 0x02 FR, 0x04 RL, 0x08 RR, 0x10 tailgate, 0x20 bonnet",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407438714142951/"
+          ]
+        },
+        {
+          "platform": "Jaguar XF X250",
+          "bus": "MS",
+          "can_id": "0x0A8",
+          "layout": "bits 40-45 (b5): FL, FR, RL, RR, trunk, hood (closed)",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        }
+      ]
     },
     {
       "id": "tailgate",
@@ -340,7 +764,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2A0",
+        "can_id": "0x6A0",
         "byte": 0,
         "bit": 4,
         "length": 1,
@@ -352,8 +776,57 @@
       },
       "obd_fallback": null,
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": ""
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "",
+      "vehicle_candidates": [
+        {
+          "platform": "Range Rover L322 2010MY / Jaguar XF X250",
+          "bus": "HS",
+          "can_id": "0x337",
+          "layout": "b2 & 0x10 (bit 20)",
+          "source_level": "probable",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/",
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        },
+        {
+          "platform": "Discovery 3 2006 4.4 V8",
+          "bus": "MS",
+          "can_id": "0x08AC0AB0",
+          "layout": "FL: b3&0x20 / b4&0x40; rear door: b4&0x80; FR: b5&0x01; tailgate: b5&0x04; bonnet: b1&0x40",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407713592049777/"
+          ]
+        },
+        {
+          "platform": "Freelander 2 2013MY",
+          "bus": "MS",
+          "can_id": "0x0B8",
+          "layout": "b7: 0x01 FL, 0x02 FR, 0x04 RL, 0x08 RR, 0x10 tailgate, 0x20 bonnet",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407438714142951/"
+          ]
+        },
+        {
+          "platform": "Jaguar XF X250",
+          "bus": "MS",
+          "can_id": "0x0A8",
+          "layout": "bits 40-45 (b5): FL, FR, RL, RR, trunk, hood (closed)",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        }
+      ]
     },
     {
       "id": "bonnet",
@@ -369,7 +842,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2A0",
+        "can_id": "0x6A0",
         "byte": 0,
         "bit": 5,
         "length": 1,
@@ -381,8 +854,57 @@
       },
       "obd_fallback": null,
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": ""
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "",
+      "vehicle_candidates": [
+        {
+          "platform": "Range Rover L322 2010MY / Jaguar XF X250",
+          "bus": "HS",
+          "can_id": "0x337",
+          "layout": "b2 & 0x20 (bit 21)",
+          "source_level": "probable",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/",
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        },
+        {
+          "platform": "Discovery 3 2006 4.4 V8",
+          "bus": "MS",
+          "can_id": "0x08AC0AB0",
+          "layout": "FL: b3&0x20 / b4&0x40; rear door: b4&0x80; FR: b5&0x01; tailgate: b5&0x04; bonnet: b1&0x40",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407713592049777/"
+          ]
+        },
+        {
+          "platform": "Freelander 2 2013MY",
+          "bus": "MS",
+          "can_id": "0x0B8",
+          "layout": "b7: 0x01 FL, 0x02 FR, 0x04 RL, 0x08 RR, 0x10 tailgate, 0x20 bonnet",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407438714142951/"
+          ]
+        },
+        {
+          "platform": "Jaguar XF X250",
+          "bus": "MS",
+          "can_id": "0x0A8",
+          "layout": "bits 40-45 (b5): FL, FR, RL, RR, trunk, hood (closed)",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        }
+      ]
     },
     {
       "id": "window_fl",
@@ -395,7 +917,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2B0",
+        "can_id": "0x6B0",
         "byte": 0,
         "bit": 0,
         "length": 8,
@@ -408,7 +930,8 @@
       "obd_fallback": null,
       "experiment": "EXP-003",
       "sources": [],
-      "notes": ""
+      "notes": "",
+      "vehicle_candidates": []
     },
     {
       "id": "window_fr",
@@ -421,7 +944,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2B0",
+        "can_id": "0x6B0",
         "byte": 1,
         "bit": 0,
         "length": 8,
@@ -434,7 +957,8 @@
       "obd_fallback": null,
       "experiment": "EXP-003",
       "sources": [],
-      "notes": ""
+      "notes": "",
+      "vehicle_candidates": []
     },
     {
       "id": "window_rl",
@@ -447,7 +971,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2B0",
+        "can_id": "0x6B0",
         "byte": 2,
         "bit": 0,
         "length": 8,
@@ -460,7 +984,8 @@
       "obd_fallback": null,
       "experiment": "EXP-003",
       "sources": [],
-      "notes": ""
+      "notes": "",
+      "vehicle_candidates": []
     },
     {
       "id": "window_rr",
@@ -473,7 +998,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2B0",
+        "can_id": "0x6B0",
         "byte": 3,
         "bit": 0,
         "length": 8,
@@ -486,7 +1011,8 @@
       "obd_fallback": null,
       "experiment": "EXP-003",
       "sources": [],
-      "notes": ""
+      "notes": "",
+      "vehicle_candidates": []
     },
     {
       "id": "side_lights",
@@ -502,7 +1028,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2C0",
+        "can_id": "0x6C0",
         "byte": 0,
         "bit": 0,
         "length": 1,
@@ -514,8 +1040,34 @@
       },
       "obd_fallback": null,
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": ""
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "",
+      "vehicle_candidates": [
+        {
+          "platform": "Range Rover L322 2010MY",
+          "bus": "HS",
+          "can_id": "0x457",
+          "layout": "b2&0x20 parking lights; b2&0x02 rear fog; b7&0x20 front fog",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/"
+          ]
+        },
+        {
+          "platform": "Jaguar XF X250",
+          "bus": "HS",
+          "can_id": "0x457",
+          "layout": "bit 20 (b2&0x10) sidelights; bits 21-22 auto lights mode",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        }
+      ]
     },
     {
       "id": "headlights_dipped",
@@ -531,7 +1083,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2C0",
+        "can_id": "0x6C0",
         "byte": 0,
         "bit": 1,
         "length": 1,
@@ -544,7 +1096,8 @@
       "obd_fallback": null,
       "experiment": "EXP-003",
       "sources": [],
-      "notes": ""
+      "notes": "",
+      "vehicle_candidates": []
     },
     {
       "id": "headlights_main",
@@ -560,7 +1113,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2C0",
+        "can_id": "0x6C0",
         "byte": 0,
         "bit": 2,
         "length": 1,
@@ -572,8 +1125,56 @@
       },
       "obd_fallback": null,
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": ""
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "",
+      "vehicle_candidates": [
+        {
+          "platform": "Discovery 3 2006 4.4 V8",
+          "bus": "MS",
+          "can_id": "0x08AC0AB0",
+          "layout": "b1&0x20",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407713592049777/"
+          ]
+        },
+        {
+          "platform": "Freelander 2 2013MY",
+          "bus": "MS",
+          "can_id": "0x498",
+          "layout": "b4&0x20 main beam; b5&0x40 front fog; b0&0x08 rear fog",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407438714142951/"
+          ]
+        },
+        {
+          "platform": "Range Rover L322 2010MY",
+          "bus": "MS",
+          "can_id": "0x490-0x498",
+          "layout": "b4&0x20 fog/main (unclear); b4&0x80 auto",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/"
+          ]
+        },
+        {
+          "platform": "Jaguar XF X250",
+          "bus": "MS",
+          "can_id": "0x068",
+          "layout": "bit 56 main beam indicator; bit 59 sidelights; bit 62 auto headlights",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        }
+      ]
     },
     {
       "id": "fog_front",
@@ -589,7 +1190,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2C0",
+        "can_id": "0x6C0",
         "byte": 0,
         "bit": 3,
         "length": 1,
@@ -601,8 +1202,78 @@
       },
       "obd_fallback": null,
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": ""
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "",
+      "vehicle_candidates": [
+        {
+          "platform": "Discovery 3 2006 4.4 V8",
+          "bus": "MS",
+          "can_id": "0x08AC0AB0",
+          "layout": "b1&0x20",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407713592049777/"
+          ]
+        },
+        {
+          "platform": "Freelander 2 2013MY",
+          "bus": "MS",
+          "can_id": "0x498",
+          "layout": "b4&0x20 main beam; b5&0x40 front fog; b0&0x08 rear fog",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407438714142951/"
+          ]
+        },
+        {
+          "platform": "Range Rover L322 2010MY",
+          "bus": "MS",
+          "can_id": "0x490-0x498",
+          "layout": "b4&0x20 fog/main (unclear); b4&0x80 auto",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/"
+          ]
+        },
+        {
+          "platform": "Jaguar XF X250",
+          "bus": "MS",
+          "can_id": "0x068",
+          "layout": "bit 56 main beam indicator; bit 59 sidelights; bit 62 auto headlights",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        },
+        {
+          "platform": "Range Rover L322 2010MY",
+          "bus": "HS",
+          "can_id": "0x457",
+          "layout": "b2&0x20 parking lights; b2&0x02 rear fog; b7&0x20 front fog",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/"
+          ]
+        },
+        {
+          "platform": "Jaguar XF X250",
+          "bus": "HS",
+          "can_id": "0x457",
+          "layout": "bit 20 (b2&0x10) sidelights; bits 21-22 auto lights mode",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        }
+      ]
     },
     {
       "id": "fog_rear",
@@ -618,7 +1289,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2C0",
+        "can_id": "0x6C0",
         "byte": 0,
         "bit": 4,
         "length": 1,
@@ -630,8 +1301,78 @@
       },
       "obd_fallback": null,
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": ""
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "",
+      "vehicle_candidates": [
+        {
+          "platform": "Discovery 3 2006 4.4 V8",
+          "bus": "MS",
+          "can_id": "0x08AC0AB0",
+          "layout": "b1&0x20",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407713592049777/"
+          ]
+        },
+        {
+          "platform": "Freelander 2 2013MY",
+          "bus": "MS",
+          "can_id": "0x498",
+          "layout": "b4&0x20 main beam; b5&0x40 front fog; b0&0x08 rear fog",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407438714142951/"
+          ]
+        },
+        {
+          "platform": "Range Rover L322 2010MY",
+          "bus": "MS",
+          "can_id": "0x490-0x498",
+          "layout": "b4&0x20 fog/main (unclear); b4&0x80 auto",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/"
+          ]
+        },
+        {
+          "platform": "Jaguar XF X250",
+          "bus": "MS",
+          "can_id": "0x068",
+          "layout": "bit 56 main beam indicator; bit 59 sidelights; bit 62 auto headlights",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        },
+        {
+          "platform": "Range Rover L322 2010MY",
+          "bus": "HS",
+          "can_id": "0x457",
+          "layout": "b2&0x20 parking lights; b2&0x02 rear fog; b7&0x20 front fog",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/"
+          ]
+        },
+        {
+          "platform": "Jaguar XF X250",
+          "bus": "HS",
+          "can_id": "0x457",
+          "layout": "bit 20 (b2&0x10) sidelights; bits 21-22 auto lights mode",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        }
+      ]
     },
     {
       "id": "indicator_left",
@@ -647,7 +1388,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2C0",
+        "can_id": "0x6C0",
         "byte": 0,
         "bit": 5,
         "length": 1,
@@ -659,8 +1400,46 @@
       },
       "obd_fallback": null,
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": ""
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "",
+      "vehicle_candidates": [
+        {
+          "platform": "Range Rover L322 2010MY / Freelander 2 2013MY",
+          "bus": "MS",
+          "can_id": "0x0E0",
+          "layout": "b0: 0x08 left, 0x10 right, 0x40 trailer",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/",
+            "https://www.drive2.ru/b/578407438714142951/"
+          ]
+        },
+        {
+          "platform": "Jaguar XF X250",
+          "bus": "MS",
+          "can_id": "0x0E0",
+          "layout": "DLC 2; bit 8 left, bit 9 right (b1)",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        },
+        {
+          "platform": "Discovery 3 2006 4.4 V8",
+          "bus": "MS",
+          "can_id": "0x08AC0AB0",
+          "layout": "b2&0x30 left indicator",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407713592049777/"
+          ]
+        }
+      ]
     },
     {
       "id": "indicator_right",
@@ -676,7 +1455,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2C0",
+        "can_id": "0x6C0",
         "byte": 0,
         "bit": 6,
         "length": 1,
@@ -688,8 +1467,46 @@
       },
       "obd_fallback": null,
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": ""
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "",
+      "vehicle_candidates": [
+        {
+          "platform": "Range Rover L322 2010MY / Freelander 2 2013MY",
+          "bus": "MS",
+          "can_id": "0x0E0",
+          "layout": "b0: 0x08 left, 0x10 right, 0x40 trailer",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/",
+            "https://www.drive2.ru/b/578407438714142951/"
+          ]
+        },
+        {
+          "platform": "Jaguar XF X250",
+          "bus": "MS",
+          "can_id": "0x0E0",
+          "layout": "DLC 2; bit 8 left, bit 9 right (b1)",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/fsfarmscaper/jaguar-xf-x250-can"
+          ]
+        },
+        {
+          "platform": "Discovery 3 2006 4.4 V8",
+          "bus": "MS",
+          "can_id": "0x08AC0AB0",
+          "layout": "b2&0x30 left indicator",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407713592049777/"
+          ]
+        }
+      ]
     },
     {
       "id": "interior_light",
@@ -705,7 +1522,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2C0",
+        "can_id": "0x6C0",
         "byte": 1,
         "bit": 0,
         "length": 1,
@@ -717,8 +1534,34 @@
       },
       "obd_fallback": null,
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": ""
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "",
+      "vehicle_candidates": [
+        {
+          "platform": "Discovery 3 2006 4.4 V8",
+          "bus": "MS",
+          "can_id": "0x08AC0AB0",
+          "layout": "b0: 0x01 off, 0x02 auto, 0x03 follow-me-home",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407713592049777/"
+          ]
+        },
+        {
+          "platform": "Range Rover L322 2010MY",
+          "bus": "MS",
+          "can_id": "0x490-0x498",
+          "layout": "b3&0x10 interior auto/off",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/"
+          ]
+        }
+      ]
     },
     {
       "id": "eas_height_mode",
@@ -737,7 +1580,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2D0",
+        "can_id": "0x6D0",
         "byte": 0,
         "bit": 0,
         "length": 8,
@@ -749,8 +1592,34 @@
       },
       "obd_fallback": null,
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": ""
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "",
+      "vehicle_candidates": [
+        {
+          "platform": "Discovery 3 2007 2.7 TDV6 AUS",
+          "bus": "HS",
+          "can_id": "0x17CCE6A0",
+          "layout": "DBC: b1 target height, b3 mode (0x00 idle, 0x60 settling, 0x65 levelling). Own capture analysis: b0 0x20 access, 0x40 normal, 0x50 off-road; b1 0x97/0xC8/0xF6; b5 0x96/0xC8/0xFF",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/jcianci12/discovery-3"
+          ]
+        },
+        {
+          "platform": "Range Rover L322 2010MY",
+          "bus": "HS",
+          "can_id": "0x346",
+          "layout": "b0: 0x0B access, 0x0C normal, 0x0D off-road, 0x20 fault, 0x40 normal height only, 0x60 max 50 km/h; b5: 1 low lock, 2 low, 3 highway, 5 high, 6 rising",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/"
+          ]
+        }
+      ]
     },
     {
       "id": "eas_height_fl",
@@ -763,7 +1632,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2D0",
+        "can_id": "0x6D0",
         "byte": 1,
         "bit": 0,
         "length": 8,
@@ -775,8 +1644,24 @@
       },
       "obd_fallback": null,
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": "Relativt til normalhøyde."
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "Relativt til normalhøyde.",
+      "vehicle_candidates": [
+        {
+          "platform": "Discovery 3 2007 2.7 TDV6 AUS",
+          "bus": "HS",
+          "can_id": "0x12E9E6A0",
+          "layout": "b7, 8 bit; frame DLC 8, about 175 ms",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/jcianci12/discovery-3",
+            "https://www.drive2.ru/b/578407713592049777/"
+          ]
+        }
+      ]
     },
     {
       "id": "eas_height_fr",
@@ -789,7 +1674,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2D0",
+        "can_id": "0x6D0",
         "byte": 2,
         "bit": 0,
         "length": 8,
@@ -801,8 +1686,24 @@
       },
       "obd_fallback": null,
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": "Relativt til normalhøyde."
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "Relativt til normalhøyde.",
+      "vehicle_candidates": [
+        {
+          "platform": "Discovery 3 2007 2.7 TDV6 AUS",
+          "bus": "HS",
+          "can_id": "0x12E9E6A0",
+          "layout": "b5, 8 bit; frame DLC 8, about 175 ms",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/jcianci12/discovery-3",
+            "https://www.drive2.ru/b/578407713592049777/"
+          ]
+        }
+      ]
     },
     {
       "id": "eas_height_rl",
@@ -815,7 +1716,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2D0",
+        "can_id": "0x6D0",
         "byte": 3,
         "bit": 0,
         "length": 8,
@@ -827,8 +1728,24 @@
       },
       "obd_fallback": null,
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": "Relativt til normalhøyde."
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "Relativt til normalhøyde.",
+      "vehicle_candidates": [
+        {
+          "platform": "Discovery 3 2007 2.7 TDV6 AUS",
+          "bus": "HS",
+          "can_id": "0x12E9E6A0",
+          "layout": "b1, 8 bit; frame DLC 8, about 175 ms",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/jcianci12/discovery-3",
+            "https://www.drive2.ru/b/578407713592049777/"
+          ]
+        }
+      ]
     },
     {
       "id": "eas_height_rr",
@@ -841,7 +1758,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2D0",
+        "can_id": "0x6D0",
         "byte": 4,
         "bit": 0,
         "length": 8,
@@ -853,8 +1770,24 @@
       },
       "obd_fallback": null,
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": "Relativt til normalhøyde."
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "Relativt til normalhøyde.",
+      "vehicle_candidates": [
+        {
+          "platform": "Discovery 3 2007 2.7 TDV6 AUS",
+          "bus": "HS",
+          "can_id": "0x12E9E6A0",
+          "layout": "b3, 8 bit; frame DLC 8, about 175 ms",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://github.com/jcianci12/discovery-3",
+            "https://www.drive2.ru/b/578407713592049777/"
+          ]
+        }
+      ]
     },
     {
       "id": "eas_moving",
@@ -870,7 +1803,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2D0",
+        "can_id": "0x6D0",
         "byte": 5,
         "bit": 0,
         "length": 1,
@@ -883,7 +1816,8 @@
       "obd_fallback": null,
       "experiment": "EXP-003",
       "sources": [],
-      "notes": ""
+      "notes": "",
+      "vehicle_candidates": []
     },
     {
       "id": "ambient_temp",
@@ -896,7 +1830,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2E0",
+        "can_id": "0x6E0",
         "byte": 0,
         "bit": 0,
         "length": 8,
@@ -908,8 +1842,35 @@
       },
       "obd_fallback": "46",
       "experiment": "EXP-003",
-      "sources": [],
-      "notes": ""
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ],
+      "notes": "",
+      "vehicle_candidates": [
+        {
+          "platform": "Discovery 3 2006 4.4 V8",
+          "bus": "MS",
+          "can_id": "0x06840BE0",
+          "layout": "b2; b4&0x30 = valid",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/578407713592049777/"
+          ]
+        },
+        {
+          "platform": "Range Rover L322 2010MY / Freelander 2 2013MY",
+          "bus": "MS",
+          "can_id": "0x4E1",
+          "layout": "b7; sign/range flags in b6",
+          "source_level": "hypothesis",
+          "level": "hypothesis",
+          "sources": [
+            "https://www.drive2.ru/b/588586167608284905/",
+            "https://www.drive2.ru/b/578407438714142951/"
+          ]
+        }
+      ]
     },
     {
       "id": "ffbh_state",
@@ -928,7 +1889,7 @@
       "vehicle_verification": "unknown",
       "simulator": {
         "bus": "HS",
-        "can_id": "0x2E0",
+        "can_id": "0x6E0",
         "byte": 1,
         "bit": 0,
         "length": 8,
@@ -941,7 +1902,8 @@
       "obd_fallback": null,
       "experiment": "EXP-003",
       "sources": [],
-      "notes": ""
+      "notes": "",
+      "vehicle_candidates": []
     }
   ]
 }

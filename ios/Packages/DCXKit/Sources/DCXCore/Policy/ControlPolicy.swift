@@ -18,10 +18,15 @@ public struct ControlFrame: Sendable, Hashable, Codable {
     public var data: String
     public var repeatCount: Int
     public var intervalMs: Int
+    /// Recorded fact: the frame carries a rolling counter or checksum. `nil` means not checked yet.
+    public var counterOrChecksum: Bool?
+    /// Recorded fact: another module also sends this ID. `nil` means not checked yet.
+    public var otherSender: Bool?
 
     enum CodingKeys: String, CodingKey {
         case bus, data
         case canID = "can_id", repeatCount = "repeat", intervalMs = "interval_ms"
+        case counterOrChecksum = "counter_or_checksum", otherSender = "other_sender"
     }
 
     public var id: UInt32? { UInt32(canID.replacingOccurrences(of: "0x", with: ""), radix: 16) }
@@ -113,7 +118,10 @@ public enum ControlPolicy {
         }
     }
 
-    public static func checkFrame(_ frame: ControlFrame?) -> String? {
+    /// Why a control frame may not be sent, or `nil`. Mirrors `check_frame` in `lab/dcxlab/control_policy.py`.
+    /// For the car and the bench (`real`) the frame must also be recorded as having no counter or checksum,
+    /// and no other module may send the same ID (bit errors, bus-off of the real module).
+    public static func checkFrame(_ frame: ControlFrame?, real: Bool = false) -> String? {
         guard let frame else { return "ingen melding tatt opp" }
         guard let id = frame.id, let data = frame.bytes else { return "ugyldig melding" }
         if id > 0x7FF { return "bare 11-bit ID" }
@@ -122,6 +130,12 @@ public enum ControlPolicy {
         if !["HS", "MS"].contains(frame.bus) { return "ukjent buss" }
         if !(1...10).contains(frame.repeatCount) { return "1-10 repetisjoner" }
         if frame.repeatCount > 1, frame.intervalMs < 20 { return "minst 20 ms mellom repetisjoner" }
+        if real {
+            guard let counter = frame.counterOrChecksum else { return "ukjent om meldingen har teller eller sjekksum" }
+            if counter { return "meldingen har teller eller sjekksum" }
+            guard let other = frame.otherSender else { return "ukjent om en annen modul sender samme ID" }
+            if other { return "en annen modul sender samme ID" }
+        }
         return nil
     }
 
@@ -164,7 +178,7 @@ public enum ControlPolicy {
             }
             frame = control.vehicleFrame
         }
-        if let problem = checkFrame(frame) { return .deny(problem) }
+        if let problem = checkFrame(frame, real: target != .simulator) { return .deny(problem) }
         let failed = control.preconditions.compactMap {
             precondition($0, state: state, trusted: trusted(for: target), confirmations: confirmations)
         }
@@ -175,11 +189,10 @@ public enum ControlPolicy {
     }
 }
 
-/// Fires `eas_access` once per parking event: speed 0, gear P and EPB applied, all from trusted signals.
-/// Belongs in the gateway for the real car (iOS cannot run reliably in the background).
 /// Fires eas_access once each time the car is seen going into park: speed 0, gear P and EPB applied.
 /// It arms only after a trusted signal shows the car out of park, so turning it on while parked,
 /// or connecting to a parked car, does nothing until the next time the car is parked.
+/// Belongs in the gateway for the real car (iOS cannot run reliably in the background).
 public struct AutoAccess: Sendable {
     public static let parkConditions = ["speed_zero", "gear_park", "epb_applied"]
     public var enabled: Bool

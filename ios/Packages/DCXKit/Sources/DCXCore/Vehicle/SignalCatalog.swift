@@ -110,6 +110,29 @@ public struct SignalLayout: Sendable, Hashable, Codable {
     }
 }
 
+/// A CAN ID published for a sibling platform (D3, L322, XF, FL2). Always a hypothesis for the D4:
+/// shown only as a hint while searching with markers, never decoded and never sent.
+public struct KnownCandidate: Sendable, Hashable, Codable {
+    public var platform: String
+    public var bus: String
+    public var canID: String
+    public var layout: String
+    /// Verification level on the source platform, not on the D4.
+    public var sourceLevel: Verification
+    public var sources: [String]
+
+    enum CodingKeys: String, CodingKey {
+        case platform, bus, layout, sources
+        case canID = "can_id", sourceLevel = "source_level"
+    }
+
+    /// Numeric ID when the entry names exactly one 11-bit ID.
+    public var standardID: UInt32? {
+        guard canID.hasPrefix("0x"), let value = UInt32(canID.dropFirst(2), radix: 16), value <= 0x7FF else { return nil }
+        return value
+    }
+}
+
 public struct VehicleSignal: Sendable, Hashable, Identifiable, Codable {
     public enum Kind: String, Sendable, Codable { case number, enumeration = "enum" }
 
@@ -126,11 +149,16 @@ public struct VehicleSignal: Sendable, Hashable, Identifiable, Codable {
     public var experiment: String?
     public var sources: [String]
     public var notes: String
+    private var vehicleCandidates: [KnownCandidate]?
 
     enum CodingKeys: String, CodingKey {
         case id, system, unit, kind, values, vehicle, simulator, experiment, sources, notes
         case name = "name_no", vehicleVerification = "vehicle_verification", obdFallback = "obd_fallback"
+        case vehicleCandidates = "vehicle_candidates"
     }
+
+    /// IDs from sibling platforms to look for first. Hypotheses for the D4.
+    public var candidates: [KnownCandidate] { vehicleCandidates ?? [] }
 
     public func layout(_ profile: SignalProfile) -> SignalLayout? {
         profile == .simulator ? simulator : vehicle
@@ -170,6 +198,13 @@ public struct SignalCatalog: Sendable, Decodable {
     public static let systemOrder = ["powertrain", "electrical", "brakes", "doors", "windows", "lights", "suspension", "climate"]
 
     public func signals(in system: String) -> [VehicleSignal] { signals.filter { $0.system == system } }
+
+    /// Signals whose sibling-platform candidates use this 11-bit ID, with the platform.
+    public func knownUses(of canID: UInt32) -> [(signal: VehicleSignal, candidate: KnownCandidate)] {
+        signals.flatMap { signal in
+            signal.candidates.filter { $0.standardID == canID }.map { (signal, $0) }
+        }
+    }
 }
 
 /// Where a reading's meaning comes from. Control preconditions only trust some origins.

@@ -63,9 +63,11 @@ class VehicleState:
 
     def step_body(self, dt: float) -> None:
         # The simulated air suspension leaves raised modes by itself above its speed limits.
+        # Off-road above 50 km/h and access above 10 km/h are documented for the D4
+        # (docs/research/03 section 3.4). The extended-mode limit is a simplification.
         if self.eas_mode == 2 and self.speed_kmh > 50 or self.eas_mode == 3 and self.speed_kmh > 30:
             self.eas_mode = 0
-        if self.eas_mode == 1 and self.speed_kmh > 8:
+        if self.eas_mode == 1 and self.speed_kmh > 10:
             self.eas_mode = 0
         target = self.EAS_TARGET_MM[self.eas_mode]
         for k, h in self.ride_height_mm.items():
@@ -374,10 +376,10 @@ class BroadcastGenerator:
     _next: dict = field(default_factory=dict)
     counters: dict = field(default_factory=dict)
     schedule: dict = field(default_factory=lambda: {0x0A0: 0.010, 0x0B4: 0.020, 0x1C2: 0.100, 0x3E8: 1.000,
-                                                    0x2A0: 0.100, 0x2B0: 0.200, 0x2C0: 0.100, 0x2D0: 0.100, 0x2E0: 1.000})
+                                                    0x6A0: 0.100, 0x6B0: 0.200, 0x6C0: 0.100, 0x6D0: 0.100, 0x6E0: 1.000})
 
     # Synthetic switch-request frames the simulated car obeys (see data/control_catalog.json simulator_frame).
-    SWITCH_IDS = (0x3F0, 0x3F1, 0x3F2, 0x3F3)
+    SWITCH_IDS = (0x6F0, 0x6F1, 0x6F2, 0x6F3)
 
     def on_frame(self, frame, bus) -> None:
         if frame.can_id in self.SWITCH_IDS and frame.data:
@@ -413,8 +415,8 @@ class BroadcastGenerator:
         return body
 
 
-CATALOG_IDS = (0x2A0, 0x2B0, 0x2C0, 0x2D0, 0x2E0)
-CATALOG_LENGTHS = {0x2A0: 4, 0x2B0: 4, 0x2C0: 2, 0x2D0: 6, 0x2E0: 2}
+CATALOG_IDS = (0x6A0, 0x6B0, 0x6C0, 0x6D0, 0x6E0)
+CATALOG_LENGTHS = {0x6A0: 4, 0x6B0: 4, 0x6C0: 2, 0x6D0: 6, 0x6E0: 2}
 
 
 def catalog_payload(cid: int, state: VehicleState) -> bytes:
@@ -433,18 +435,18 @@ def catalog_payload(cid: int, state: VehicleState) -> bytes:
 
 def apply_switch(state: VehicleState, cid: int, cmd: int) -> None:
     """Simulated car reacting to a switch request, with its own interlocks (speed limits)."""
-    if cid == 0x3F0:
-        if cmd == 1 and state.speed_kmh < 50:
+    if cid == 0x6F0:
+        if cmd == 1 and state.speed_kmh < 40:
             state.eas_mode = {1: 0, 0: 2, 2: 3}.get(state.eas_mode, state.eas_mode)
         elif cmd == 2:
             state.eas_mode = {3: 2, 2: 0, 0: 1 if state.speed_kmh < 8 else 0}.get(state.eas_mode, state.eas_mode)
         elif cmd == 3 and state.speed_kmh < 8:
             state.eas_mode = 1
-    elif cid == 0x3F1 and cmd in (1, 2):
+    elif cid == 0x6F1 and cmd in (1, 2):
         state.window_target = 100.0 if cmd == 1 else 0.0
-    elif cid == 0x3F2 and cmd == 1:
+    elif cid == 0x6F2 and cmd == 1:
         state.lights["interior_light"] ^= 1
-    elif cid == 0x3F3:
+    elif cid == 0x6F3:
         state.ffbh = 2 if cmd == 1 else 0 if cmd == 2 else state.ffbh
 
 

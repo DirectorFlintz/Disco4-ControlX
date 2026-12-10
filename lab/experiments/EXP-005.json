@@ -5,6 +5,7 @@
   "environment": "vehicle-passive",
   "procedure": [
     "Gatewayen i PASSIVE på både HS- og MS-CAN. Ingen sending.",
+    "Global åpning: hold opplåsingsknappen på nøkkelen i ca. 3 s (D4-håndboken). Global lukking er trolig av i CCF, og CCF endres ikke av DCX.",
     "Hold åpne-knappen på nøkkelen til vinduene går ned, og marker. Gjenta med lukk. Gjør det samme med innvendig lys.",
     "Finn meldingen som kommer før vindusbevegelsen. Noter avhengighet av nøkkel, tenning og dørstatus.",
     "Før funnet inn i data/control_catalog.json med status «recorded»."
@@ -15,7 +16,8 @@
   "observations": [],
   "conclusion": "",
   "sources": [
-    "docs/research/03-signaler-og-styring.md"
+    "docs/research/03-signaler-og-styring.md",
+    "D4 eierhåndbok MY2010, «Global opening and closing of windows» (rapport 03 §3.2)"
   ],
   "created": "2026-12-10"
 }

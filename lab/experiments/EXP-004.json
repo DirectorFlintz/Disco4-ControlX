@@ -9,6 +9,8 @@
     "Gatewayen i PASSIVE (listen-only). Ingen sending i dette eksperimentet.",
     "Trykk hev, senk og tilgangshøyde med bilens egen bryter, 5 ganger hver, og marker hver gang.",
     "Finn meldingen som kommer før høydeendringen. Noter om den gjentas, og om den har teller eller sjekksum.",
+    "Sjekk først om bryteren er kablet eller sender på HS CAN. Verkstedhåndboken sier kablet, koblingsskjemaet for MY2011 viser S350 på HS CAN (rapport 03 §2.7).",
+    "Sjekk om meldingen sendes periodisk av en annen modul (for eksempel bryterpanelet S350) også når du ikke trykker. Hvis ja, eller hvis den har teller eller sjekksum, kan funksjonen ikke styres med policy v2.",
     "Før funnet inn i data/control_catalog.json med status «recorded». Status «vehicle_verified» krever et eget, godkjent sendeeksperiment på benk først."
   ],
   "expected": "Bryter-meldingen for hver høydeforespørsel med ID, data, repetisjon og eventuell teller/sjekksum.",

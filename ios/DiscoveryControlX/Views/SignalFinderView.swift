@@ -53,6 +53,27 @@ struct SignalFinderView: View {
                     .disabled(model.markers.isEmpty)
             }
 
+            if let signal, !signal.candidates.isEmpty {
+                Section {
+                    ForEach(signal.candidates, id: \.self) { candidate in
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text("\(candidate.canID) · \(candidate.bus)").font(.subheadline.monospaced().weight(.semibold))
+                                Spacer()
+                                VerificationBadge(verification: .hypothesis)
+                            }
+                            Text(candidate.platform).font(.caption.weight(.medium))
+                            Text(candidate.layout).font(.caption).foregroundStyle(.secondary)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                } header: {
+                    Text("Kjent fra lignende biler")
+                } footer: {
+                    Text("ID-ene er publisert for søskenbiler (Discovery 3, Range Rover, Jaguar XF, Freelander 2). For din D4 er de hypoteser. Se om de samme ID-ene dukker opp blant kandidatene. Kilde: forskningsrapport 03.")
+                }
+            }
+
             if analysed {
                 Section {
                     if candidates.isEmpty {
@@ -67,6 +88,9 @@ struct SignalFinderView: View {
                                 VerificationBadge(verification: .hypothesis)
                             }
                             Text(candidate.summary).font(.caption).foregroundStyle(.secondary)
+                            if let hint = knownHint(candidate.canID) {
+                                Label(hint, systemImage: "lightbulb").font(.caption).foregroundStyle(Theme.accent)
+                            }
                             ProgressView(value: min(1, candidate.score)).tint(Theme.accent)
                         }
                         .accessibilityElement(children: .combine)
@@ -81,6 +105,14 @@ struct SignalFinderView: View {
         .listScreen()
         .navigationTitle(signal?.name ?? "Finn signal")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Names the sibling-platform signals that use the same ID, so the user can check them first.
+    private func knownHint(_ canID: UInt32) -> String? {
+        let uses = model.signals.knownUses(of: canID)
+        guard !uses.isEmpty else { return nil }
+        let names = Array(Set(uses.map(\.signal.name))).sorted().prefix(3).joined(separator: ", ")
+        return "Samme ID som \(names) på en søskenbil (hypotese)"
     }
 
     private func step(_ number: Int, _ text: String) -> some View {

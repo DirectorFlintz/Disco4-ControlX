@@ -31,13 +31,16 @@
       "vehicle_frame": null,
       "simulator_frame": {
         "bus": "HS",
-        "can_id": "0x3F0",
+        "can_id": "0x6F0",
         "data": "01",
         "repeat": 1,
         "interval_ms": 50
       },
       "risk": "Bilens egne fartsgrenser for høydemodus gjelder.",
-      "notes": "Tas opp fra midtkonsollens høydebryter (EXP-004)."
+      "notes": "Tas opp fra midtkonsollens høydebryter (EXP-004). D4-grensene er dokumentert (rapport 03 §3.4): terreng velges under 40 km/t og senkes over 50 km/t, access er helt nede under 8 km/t og heves over 10 km/t, feilmodus gir maks 50 km/t. Om høydebryteren på 2016-bilen er kablet eller sender på HS CAN (S350), er ukjent.",
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ]
     },
     {
       "id": "eas_lower",
@@ -53,13 +56,16 @@
       "vehicle_frame": null,
       "simulator_frame": {
         "bus": "HS",
-        "can_id": "0x3F0",
+        "can_id": "0x6F0",
         "data": "02",
         "repeat": 1,
         "interval_ms": 50
       },
       "risk": "Sjekk at ingen er under eller inntil bilen.",
-      "notes": "Tas opp fra midtkonsollens høydebryter (EXP-004)."
+      "notes": "Tas opp fra midtkonsollens høydebryter (EXP-004). D4-grensene er dokumentert (rapport 03 §3.4): terreng velges under 40 km/t og senkes over 50 km/t, access er helt nede under 8 km/t og heves over 10 km/t, feilmodus gir maks 50 km/t. Om høydebryteren på 2016-bilen er kablet eller sender på HS CAN (S350), er ukjent.",
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ]
     },
     {
       "id": "eas_access",
@@ -75,13 +81,16 @@
       "vehicle_frame": null,
       "simulator_frame": {
         "bus": "HS",
-        "can_id": "0x3F0",
+        "can_id": "0x6F0",
         "data": "03",
         "repeat": 1,
         "interval_ms": 50
       },
       "risk": "Sjekk at ingen er under eller inntil bilen.",
-      "notes": "Tas opp fra midtkonsollens høydebryter (EXP-004)."
+      "notes": "Tas opp fra midtkonsollens høydebryter (EXP-004). D4-grensene er dokumentert (rapport 03 §3.4): terreng velges under 40 km/t og senkes over 50 km/t, access er helt nede under 8 km/t og heves over 10 km/t, feilmodus gir maks 50 km/t. Om høydebryteren på 2016-bilen er kablet eller sender på HS CAN (S350), er ukjent. Bilen kan selv velge access i 40 s etter tenning av, og nøkkelen kan heve og senke bilen når den står stille (dokumentert).",
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ]
     },
     {
       "id": "eas_auto_access_on_park",
@@ -99,9 +108,12 @@
       "vehicle_frame": null,
       "simulator_frame": null,
       "risk": "Bilen senker seg uten at du trykker. Må kunne slås av. Utløses bare én gang hver gang bilen settes i park, og ikke når den slås på mens bilen står parkert.",
-      "notes": "Kjører i gatewayen (iOS kan ikke gjøre dette pålitelig i bakgrunnen). Bruker eas_access.",
+      "notes": "Kjører i gatewayen (iOS kan ikke gjøre dette pålitelig i bakgrunnen). Bruker eas_access. Ikke funnet som fabrikkfunksjon på D4 (finnes på Range Rover Velar 2021). DCX må ha egen logikk. Utløses bare når DCX ser bilen settes i park.",
       "action": "eas_access",
-      "default_enabled": false
+      "default_enabled": false,
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ]
     },
     {
       "id": "eas_level",
@@ -117,7 +129,10 @@
       "vehicle_frame": null,
       "simulator_frame": null,
       "risk": "Krever styring per hjørne. Bare stillestående. Metode ikke avklart.",
-      "notes": "Bilen har så vidt kjent ingen vatermodus. Undersøkes; ingen implementasjon før metoden er dokumentert."
+      "notes": "Bilen har så vidt kjent ingen vatermodus. Undersøkes; ingen implementasjon før metoden er dokumentert. Ingen kjent fabrikkfunksjon for vater på D4. Ettermonterte løsninger (XLifter) endrer signalet fra høydegiverne, og IIDTool/SDD endrer kalibreringen via diagnose. Begge er utenfor policy v2.",
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ]
     },
     {
       "id": "windows_global_open",
@@ -133,13 +148,16 @@
       "vehicle_frame": null,
       "simulator_frame": {
         "bus": "HS",
-        "can_id": "0x3F1",
+        "can_id": "0x6F1",
         "data": "01",
         "repeat": 1,
         "interval_ms": 50
       },
       "risk": "Bruker bilens egen globale åpning.",
-      "notes": "Tas opp fra nøkkelens globale åpning hvis bilen har den (EXP-005)."
+      "notes": "Tas opp fra nøkkelens globale åpning hvis bilen har den (EXP-005). Global åpning er dokumentert i D4-håndboken: hold opplåsingsknappen i ca. 3 s. Dørmodulene sitter på MS CAN. Ingen offentlige meldinger for vinduer.",
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ]
     },
     {
       "id": "windows_global_close",
@@ -155,13 +173,16 @@
       "vehicle_frame": null,
       "simulator_frame": {
         "bus": "HS",
-        "can_id": "0x3F1",
+        "can_id": "0x6F1",
         "data": "02",
         "repeat": 1,
         "interval_ms": 50
       },
       "risk": "Bilens klemsikring må være aktiv. Direkte motorstyring brukes aldri.",
-      "notes": "Tas opp fra nøkkelens globale lukking (EXP-005)."
+      "notes": "Tas opp fra nøkkelens globale lukking (EXP-005). Global lukking styres trolig av CCF (sannsynlig), og er ukjent for norske biler. Dørmodulene sitter på MS CAN. Ingen offentlige meldinger for vinduer.",
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ]
     },
     {
       "id": "interior_light_toggle",
@@ -175,7 +196,7 @@
       "vehicle_frame": null,
       "simulator_frame": {
         "bus": "HS",
-        "can_id": "0x3F2",
+        "can_id": "0x6F2",
         "data": "01",
         "repeat": 1,
         "interval_ms": 50
@@ -198,13 +219,16 @@
       "vehicle_frame": null,
       "simulator_frame": {
         "bus": "HS",
-        "can_id": "0x3F3",
+        "can_id": "0x6F3",
         "data": "01",
         "repeat": 1,
         "interval_ms": 50
       },
       "risk": "Brenner diesel: aldri i lukket rom (kullos).",
-      "notes": "Metode ikke avklart: fabrikktimer via CCF, ettermontert fjernstart eller W-Bus direkte (docs/research/03)."
+      "notes": "Metode ikke avklart: fabrikktimer via CCF, ettermontert fjernstart eller W-Bus direkte (docs/research/03). Varmeren er en MS CAN-node på D4 (dokumentert). Tidsstyrt klima med to tidsur og fjernkontroll står i håndboken. Meldingsinnholdet er ukjent. Ettermonterte styringer bruker Webasto W-Bus, som er en annen metode og ikke tillatt i policy v2.",
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ]
     },
     {
       "id": "ffbh_stop",
@@ -218,13 +242,16 @@
       "vehicle_frame": null,
       "simulator_frame": {
         "bus": "HS",
-        "can_id": "0x3F3",
+        "can_id": "0x6F3",
         "data": "02",
         "repeat": 1,
         "interval_ms": 50
       },
       "risk": "Stopp skal alltid være tillatt når metoden er på plass.",
-      "notes": "Se ffbh_start."
+      "notes": "Se ffbh_start. Varmeren er en MS CAN-node på D4 (dokumentert). Meldingsinnholdet er ukjent. Varmeren kan låse seg etter feil starter.",
+      "sources": [
+        "docs/research/03-signaler-og-styring.md"
+      ]
     }
   ],
   "refused": [
@@ -253,5 +280,6 @@
       "name_no": "Kollisjonsputer, bremser og styring",
       "reason": "Sikkerhetskritiske systemer."
     }
-  ]
+  ],
+  "vehicle_frame_rules": "En vehicle_frame må ha counter_or_checksum=false og other_sender=false, målt i opptaket. Mangler et av feltene, eller er det true, sendes ingenting til bil eller benk. En kopiert melding med teller blir trolig avvist eller gir feilkoder, og to sendere på samme ID gir bitfeil og kan sette den ekte modulen i bus-off (rapport 03 §5)."
 }

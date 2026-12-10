@@ -1,0 +1,158 @@
+[
+ {
+  "frame": null,
+  "real": false,
+  "reason": "ingen melding tatt opp"
+ },
+ {
+  "frame": {
+   "bus": "MS",
+   "can_id": "0x123",
+   "data": "01",
+   "repeat": 1,
+   "interval_ms": 50
+  },
+  "real": false,
+  "reason": null
+ },
+ {
+  "frame": {
+   "bus": "MS",
+   "can_id": "0x123",
+   "data": "01",
+   "repeat": 1,
+   "interval_ms": 50
+  },
+  "real": true,
+  "reason": "ukjent om meldingen har teller eller sjekksum"
+ },
+ {
+  "frame": {
+   "bus": "MS",
+   "can_id": "0x123",
+   "data": "01",
+   "repeat": 1,
+   "interval_ms": 50,
+   "counter_or_checksum": true,
+   "other_sender": false
+  },
+  "real": true,
+  "reason": "meldingen har teller eller sjekksum"
+ },
+ {
+  "frame": {
+   "bus": "MS",
+   "can_id": "0x123",
+   "data": "01",
+   "repeat": 1,
+   "interval_ms": 50,
+   "counter_or_checksum": false
+  },
+  "real": true,
+  "reason": "ukjent om en annen modul sender samme ID"
+ },
+ {
+  "frame": {
+   "bus": "MS",
+   "can_id": "0x123",
+   "data": "01",
+   "repeat": 1,
+   "interval_ms": 50,
+   "counter_or_checksum": false,
+   "other_sender": true
+  },
+  "real": true,
+  "reason": "en annen modul sender samme ID"
+ },
+ {
+  "frame": {
+   "bus": "MS",
+   "can_id": "0x123",
+   "data": "01",
+   "repeat": 1,
+   "interval_ms": 50,
+   "counter_or_checksum": false,
+   "other_sender": false
+  },
+  "real": true,
+  "reason": null
+ },
+ {
+  "frame": {
+   "bus": "MS",
+   "can_id": "0x7E0",
+   "data": "01",
+   "repeat": 1,
+   "interval_ms": 50,
+   "counter_or_checksum": false,
+   "other_sender": false
+  },
+  "real": true,
+  "reason": "diagnose-ID-er (0x700-0x7FF) kan ikke sendes som styring"
+ },
+ {
+  "frame": {
+   "bus": "MS",
+   "can_id": "0x18DAF110",
+   "data": "01",
+   "repeat": 1,
+   "interval_ms": 50,
+   "counter_or_checksum": false,
+   "other_sender": false
+  },
+  "real": true,
+  "reason": "bare 11-bit ID"
+ },
+ {
+  "frame": {
+   "bus": "MS",
+   "can_id": "0x123",
+   "data": "000000000000000000",
+   "repeat": 1,
+   "interval_ms": 50,
+   "counter_or_checksum": false,
+   "other_sender": false
+  },
+  "real": true,
+  "reason": "mer enn 8 byte"
+ },
+ {
+  "frame": {
+   "bus": "LIN",
+   "can_id": "0x123",
+   "data": "01",
+   "repeat": 1,
+   "interval_ms": 50,
+   "counter_or_checksum": false,
+   "other_sender": false
+  },
+  "real": true,
+  "reason": "ukjent buss"
+ },
+ {
+  "frame": {
+   "bus": "MS",
+   "can_id": "0x123",
+   "data": "01",
+   "repeat": 11,
+   "interval_ms": 50,
+   "counter_or_checksum": false,
+   "other_sender": false
+  },
+  "real": true,
+  "reason": "1-10 repetisjoner"
+ },
+ {
+  "frame": {
+   "bus": "MS",
+   "can_id": "0x123",
+   "data": "01",
+   "repeat": 3,
+   "interval_ms": 10,
+   "counter_or_checksum": false,
+   "other_sender": false
+  },
+  "real": true,
+  "reason": "minst 20 ms mellom repetisjoner"
+ }
+]

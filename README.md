@@ -53,6 +53,7 @@ Les [docs/sikkerhetspolicy.md](docs/sikkerhetspolicy.md) før appen eller gatewa
 - [Arkitektur](docs/arkitektur.md)
 - [Kjøretøyforskning](docs/research/01-kjoretoy-diagnostikk.md)
 - [iOS, BLE og maskinvare](docs/research/02-ios-ble-maskinvare.md)
+- [Signaler og styring](docs/research/03-signaler-og-styring.md)
 - [DCX Link v1](spec/dcx-link-v1.md)
 - [Fastvare](firmware/README.md) og [maskinvare](hardware/README.md)
 
