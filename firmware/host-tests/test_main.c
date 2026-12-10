@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "dcx_control.h"
 #include "dcx_gateway.h"
 #include "dcx_isotp.h"
 #include "dcx_link.h"
@@ -158,6 +159,8 @@ static const char VIN[] = "DCXSIMULATOR00001";
 typedef struct {
     uint32_t id;
     uint8_t data[8];
+    uint8_t bus;
+    uint8_t dlc;
 } can_frame_t;
 
 static struct {
@@ -181,12 +184,13 @@ static void fp_send(void *ctx, const uint8_t *raw, size_t len)
     capture_sink(&P.out, raw, len);
 }
 
-static bool fp_can_tx(void *ctx, uint8_t bus, uint32_t id, const uint8_t data[8])
+static bool fp_can_tx(void *ctx, uint8_t bus, uint32_t id, const uint8_t data[8], uint8_t dlc)
 {
     (void)ctx;
-    (void)bus;
     can_frame_t *f = &P.txq[P.txq_tail++ % 64];
     f->id = id;
+    f->bus = bus;
+    f->dlc = dlc;
     memcpy(f->data, data, 8);
     P.tx_count++;
     return true;
@@ -600,6 +604,282 @@ static void test_isotp_multiframe_request(void)
     CHECK(find(DCX_MSG_DIAG_RESPONSE, 0) && find(DCX_MSG_DIAG_RESPONSE, 0)->payload[2] == DCX_DIAG_TIMEOUT);
 }
 
+/* ------------------------------------------------------------------ policy v2 */
+
+static dcx_target_t target_from(const char *name)
+{
+    if (strcmp(name, "simulator") == 0) return DCX_TARGET_SIMULATOR;
+    if (strcmp(name, "bench") == 0) return DCX_TARGET_BENCH;
+    return DCX_TARGET_VEHICLE;
+}
+
+static int signal_index(const char *name)
+{
+    for (int i = 0; i < DCX_SIGNAL_COUNT; i++) {
+        if (strcmp(DCX_SIGNALS[i].id, name) == 0) return i;
+    }
+    return -1;
+}
+
+static void test_control_vectors(void)
+{
+    CHECK(N(CONTROL_VECTORS) >= 15);
+    for (size_t i = 0; i < N(CONTROL_VECTORS); i++) {
+        const ctl_vec_t *v = &CONTROL_VECTORS[i];
+        dcx_signal_state_t st;
+        memset(&st, 0, sizeof st);
+        for (size_t j = 0; j < v->n_state; j++) {
+            int s = signal_index(v->state[j].signal);
+            CHECK(s >= 0);
+            if (s < 0) continue;
+            st.v[s].present = true;
+            st.v[s].value = v->state[j].value;
+            st.v[s].verification = dcx_verification_from_name(v->state[j].verification);
+        }
+        dcx_control_decision_t d;
+        dcx_control_evaluate(v->control, target_from(v->target), &st, v->confirmed, v->confirmations, 0, NULL, &d);
+        bool same = d.allowed == v->allowed && strcmp(d.reason, v->reason) == 0 && d.n_failed == v->n_failed;
+        for (size_t j = 0; same && j < v->n_failed; j++) same = strcmp(d.failed[j], v->failed[j]) == 0;
+        if (!same) fprintf(stderr, "control vector %zu (%s/%s): got '%s'\n", i, v->control, v->target, d.reason);
+        CHECK(same);
+    }
+}
+
+static void test_control_frames(void)
+{
+    for (size_t i = 0; i < N(FRAME_CHECK_VECTORS); i++) {
+        const frm_vec_t *v = &FRAME_CHECK_VECTORS[i];
+        dcx_control_frame_t f = {v->bus, v->can_id, v->data, v->len, v->repeat, v->interval_ms, v->counter, v->other};
+        const char *why = dcx_control_check_frame(v->has_frame ? &f : NULL, v->real);
+        bool same = (why == NULL && v->reason == NULL) || (why && v->reason && strcmp(why, v->reason) == 0);
+        if (!same) fprintf(stderr, "frame vector %zu: got '%s'\n", i, why ? why : "(none)");
+        CHECK(same);
+    }
+}
+
+static void test_signal_decode(void)
+{
+    for (size_t i = 0; i < N(SIGNAL_VECTORS); i++) {
+        const sig_vec_t *v = &SIGNAL_VECTORS[i];
+        dcx_signal_layout_t l = {v->bus, v->can_id, v->byte, v->bit, v->length, v->little, v->is_signed, v->scale,
+                                 v->offset};
+        double got = 0;
+        bool ok = dcx_signal_decode(&l, v->data, v->dlc, &got);
+        CHECK(ok == v->ok);
+        if (ok && v->ok) {
+            double diff = got - v->value;
+            CHECK(diff < 1e-9 && diff > -1e-9);
+        }
+    }
+}
+
+static void test_control_payloads(void)
+{
+    dcx_control_request_t r;
+    CHECK(dcx_decode_control_request(CTL_REQ_ENCODED, sizeof CTL_REQ_ENCODED, &r) == 0);
+    CHECK(r.corr == CTL_REQ_CORR && r.confirm == CTL_REQ_CONFIRM && r.confirmations == CTL_REQ_CONFIRMATIONS);
+    CHECK(strcmp(r.control_id, CTL_REQ_ID) == 0);
+    CHECK(dcx_decode_control_request(CTL_REQ_ENCODED, sizeof CTL_REQ_ENCODED - 1, &r) == DCX_ERR_INVALID_PAYLOAD);
+    uint8_t bad[sizeof CTL_REQ_ENCODED];
+    memcpy(bad, CTL_REQ_ENCODED, sizeof bad);
+    bad[9] = ' '; /* ids are printable ASCII without spaces */
+    CHECK(dcx_decode_control_request(bad, sizeof bad, &r) == DCX_ERR_INVALID_PAYLOAD);
+    for (size_t i = 0; i < N(CONTROL_RESULT_VECTORS); i++) {
+        const ctl_res_vec_t *v = &CONTROL_RESULT_VECTORS[i];
+        uint8_t out[128];
+        size_t n = dcx_encode_control_result(v->corr, v->status, v->readback, v->message, out, sizeof out);
+        CHECK(n == v->len && memcmp(out, v->encoded, n) == 0);
+    }
+}
+
+static void control(uint16_t corr, uint32_t confirm, uint8_t confirmations, const char *id)
+{
+    uint8_t p[8 + DCX_CONTROL_ID_MAX];
+    size_t n = strlen(id);
+    dcx_put_u16(p, corr);
+    dcx_put_u32(p + 2, confirm);
+    p[6] = confirmations;
+    p[7] = (uint8_t)n;
+    memcpy(p + 8, id, n);
+    client_send(DCX_MSG_CONTROL_REQUEST, p, 8 + n);
+}
+
+static const msg_t *control_result(uint16_t corr)
+{
+    for (size_t i = 0; i < g_nmsgs; i++) {
+        if (g_msgs[i].type == DCX_MSG_CONTROL_RESULT && dcx_get_u16(g_msgs[i].payload) == corr) return &g_msgs[i];
+    }
+    return NULL;
+}
+
+static bool result_is(uint16_t corr, uint8_t status, const char *text)
+{
+    const msg_t *m = control_result(corr);
+    if (!m || m->len < 7 || m->payload[2] != status) return false;
+    return !text || (m->len - 7 == strlen(text) && memcmp(m->payload + 7, text, m->len - 7) == 0);
+}
+
+/* Simulator broadcast as the lab's simulated car sends it (0x0B4 speed, 0x6A0 gear/EPB/ignition, 0x6D0 EAS). */
+static void broadcast_parked(uint16_t speed_x100)
+{
+    const uint8_t speed[8] = {(uint8_t)(speed_x100 >> 8), (uint8_t)speed_x100, 0, 0, 0, 0, 0, 0};
+    const uint8_t body[8] = {0, 0, 1, 2, 0, 0, 0, 0}; /* gear P, EPB on, ignition on */
+    const uint8_t eas[8] = {1, 128, 128, 128, 128, 0, 0, 0};
+    deliver(0x0B4, speed, 8);
+    deliver(0x6A0, body, 8);
+    deliver(0x6D0, eas, 8);
+}
+
+static void set_diag_mode(void)
+{
+    uint8_t mode = DCX_MODE_DIAG_READ;
+    client_send(DCX_MSG_MODE_SET, &mode, 1);
+    collect();
+}
+
+static void test_gateway_control_simulator(void)
+{
+    reset_gateway(DCX_TARGET_SIMULATOR);
+    CHECK(handshake(AUTH_PSK));
+    broadcast_parked(0);
+
+    control(1, 1, 0, "eas_access");
+    collect();
+    CHECK(result_is(1, DCX_CONTROL_WRONG_MODE, "gatewayen er ikke i DIAG_READ"));
+    CHECK(P.tx_count == 0);
+
+    set_diag_mode();
+    control(2, 1, 0, "eas_access");
+    collect();
+    CHECK(result_is(2, DCX_CONTROL_SENT, "sendt"));
+    CHECK(P.tx_count == 1);
+    const can_frame_t *f = &P.txq[0];
+    CHECK(f->id == 0x6F0 && f->bus == 0 && f->dlc == 1 && f->data[0] == 0x03);
+    const msg_t *m = control_result(2);
+    CHECK(m && (int32_t)dcx_get_u32(m->payload + 3) == 1000); /* readback: EAS mode 1 (Tilgang) x1000 */
+
+    /* the same confirmation counts once, a new one inside 2 s hits the rate limit */
+    control(3, 1, 0, "eas_access");
+    control(4, 2, 0, "eas_access");
+    collect();
+    CHECK(result_is(3, DCX_CONTROL_POLICY_REJECTED, "mangler bekreftelse fra deg"));
+    CHECK(result_is(4, DCX_CONTROL_POLICY_REJECTED, "sendt for under 2 s siden"));
+    CHECK(P.tx_count == 1);
+
+    /* stale measurements count as not measured */
+    P.now += DCX_SIGNAL_MAX_AGE_MS + 1500;
+    control(5, 3, 0, "eas_access");
+    collect();
+    CHECK(result_is(5, DCX_CONTROL_PRECONDITION_FAILED, "forutsetning ikke oppfylt: vehicle_speed er ikke målt"));
+
+    /* moving: refused by the precondition */
+    broadcast_parked(4200);
+    control(6, 4, 0, "eas_access");
+    collect();
+    CHECK(result_is(6, DCX_CONTROL_PRECONDITION_FAILED, "forutsetning ikke oppfylt: speed_zero er ikke oppfylt"));
+
+    /* refused, unknown and automation controls never reach the bus */
+    broadcast_parked(0);
+    control(7, 5, 0, "eas_hold_at_speed");
+    control(8, 6, 0, "free_write");
+    control(9, 7, 0, "nope");
+    control(10, 8, 0, "eas_auto_access_on_park");
+    collect();
+    CHECK(result_is(7, DCX_CONTROL_POLICY_REJECTED, "avvist i policy v2"));
+    CHECK(result_is(8, DCX_CONTROL_POLICY_REJECTED, "avvist i policy v2"));
+    CHECK(result_is(9, DCX_CONTROL_POLICY_REJECTED, "ukjent styrefunksjon"));
+    CHECK(result_is(10, DCX_CONTROL_POLICY_REJECTED, "automatikk sender via sin handling, ikke direkte"));
+    CHECK(P.tx_count == 1);
+
+    /* FFBH needs the outdoors confirmation */
+    control(11, 9, 0, "ffbh_start");
+    control(12, 10, DCX_CONFIRM_OUTDOORS, "ffbh_start");
+    collect();
+    CHECK(result_is(11, DCX_CONTROL_PRECONDITION_FAILED,
+                    "forutsetning ikke oppfylt: du må bekrefte at bilen står ute"));
+    CHECK(result_is(12, DCX_CONTROL_SENT, "sendt"));
+    CHECK(P.tx_count == 2 && P.txq[1].id == 0x6F3 && P.txq[1].data[0] == 0x01);
+
+    /* leaving DIAG_READ stops everything */
+    uint8_t passive = DCX_MODE_PASSIVE;
+    client_send(DCX_MSG_MODE_SET, &passive, 1);
+    P.now += 3000;
+    broadcast_parked(0);
+    control(13, 11, 0, "eas_raise");
+    collect();
+    CHECK(result_is(13, DCX_CONTROL_WRONG_MODE, NULL));
+    CHECK(P.tx_count == 2);
+
+    /* a new session restarts the confirmation counter */
+    dcx_gw_on_disconnect(&GW);
+    dcx_gw_on_connect(&GW);
+    CHECK(handshake(AUTH_PSK));
+    set_diag_mode();
+    control(14, 1, 0, "eas_raise");
+    collect();
+    CHECK(result_is(14, DCX_CONTROL_SENT, "sendt"));
+    CHECK(P.tx_count == 3 && P.txq[2].data[0] == 0x01);
+
+    /* malformed request */
+    uint8_t junk[3] = {1, 2, 3};
+    client_send(DCX_MSG_CONTROL_REQUEST, junk, sizeof junk);
+    collect();
+    const msg_t *err = find(DCX_MSG_ERROR, 0);
+    CHECK(err && dcx_get_u16(err->payload) == DCX_ERR_INVALID_PAYLOAD);
+}
+
+static void test_gateway_control_vehicle(void)
+{
+    /* No control is vehicle_verified and no vehicle signal is verified: nothing may reach the car. */
+    reset_gateway(DCX_TARGET_VEHICLE);
+    CHECK(handshake(AUTH_PSK));
+    set_diag_mode();
+    broadcast_parked(0); /* simulator IDs mean nothing on the vehicle target */
+    for (size_t i = 0; i < DCX_CONTROL_COUNT; i++) {
+        control((uint16_t)(100 + i), (uint32_t)(i + 1), DCX_CONFIRM_OUTDOORS, DCX_CONTROLS[i].id);
+        collect();
+        const msg_t *m = control_result((uint16_t)(100 + i));
+        CHECK(m && m->payload[2] == DCX_CONTROL_POLICY_REJECTED);
+    }
+    CHECK(P.tx_count == 0);
+    CHECK(!GW.sig[DCX_SIG_VEHICLE_SPEED].present);
+    for (size_t i = 0; i < DCX_CONTROL_COUNT; i++) {
+        const dcx_control_frame_t *f = DCX_CONTROLS[i].vehicle_frame;
+        CHECK(!f || DCX_CONTROLS[i].status_rank >= 3);
+    }
+    for (size_t i = 0; i < DCX_SIGNAL_COUNT; i++) {
+        CHECK(DCX_SIGNALS[i].vehicle == NULL || DCX_SIGNALS[i].vehicle_verification != DCX_VER_SIMULATED);
+    }
+}
+
+static void test_gateway_control_real_frame(void)
+{
+    /* A made-up vehicle_verified control: frame facts and trusted signals still decide. */
+    static const uint8_t data[1] = {0x01};
+    dcx_control_frame_t f = {DCX_CAN_HS, 0x123, data, 1, 2, 50, DCX_FACT_NO, DCX_FACT_NO};
+    CHECK(dcx_control_check_frame(&f, true) == NULL);
+    f.other_sender = DCX_FACT_UNKNOWN;
+    CHECK(dcx_control_check_frame(&f, true) != NULL);
+    CHECK(dcx_control_check_frame(&f, false) == NULL);
+    f.other_sender = DCX_FACT_NO;
+    f.can_id = 0x7DF;
+    CHECK(dcx_control_check_frame(&f, false) != NULL);
+    CHECK(!dcx_signal_trusted(DCX_TARGET_VEHICLE, DCX_VER_PROBABLE));
+    CHECK(dcx_signal_trusted(DCX_TARGET_BENCH, DCX_VER_PROBABLE));
+    CHECK(!dcx_signal_trusted(DCX_TARGET_VEHICLE, DCX_VER_SIMULATED));
+    CHECK(!dcx_signal_trusted(DCX_TARGET_BENCH, DCX_VER_SIMULATED));
+    dcx_control_decision_t d = {0};
+    strcpy(d.reason, "forutsetning ikke oppfylt");
+    d.n_failed = 2;
+    strcpy(d.failed[0], "a");
+    strcpy(d.failed[1], "b");
+    char msg[64];
+    dcx_control_message(&d, msg, sizeof msg);
+    CHECK(strcmp(msg, "forutsetning ikke oppfylt: a; b") == 0);
+    char tiny[8];
+    CHECK(dcx_control_message(&d, tiny, sizeof tiny) == 7 && tiny[7] == '\0');
+}
+
 int main(void)
 {
     test_crc();
@@ -613,6 +893,13 @@ int main(void)
     test_gateway_diag();
     test_gateway_passive_and_log();
     test_isotp_multiframe_request();
+    test_control_vectors();
+    test_control_frames();
+    test_signal_decode();
+    test_control_payloads();
+    test_gateway_control_simulator();
+    test_gateway_control_vehicle();
+    test_gateway_control_real_frame();
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures ? 1 : 0;
 }

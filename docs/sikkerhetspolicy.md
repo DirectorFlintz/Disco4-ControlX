@@ -67,10 +67,15 @@ Eieren ønsker å styre luftfjæringshøyde, vinduer, lys og motorvarmer fra app
 dette bare på én måte: **DCX sender den samme meldingen som bilens egen bryter sender**, og bilens
 egne sperrer bestemmer resten. DCX styrer aldri motorer, ventiler eller moduler direkte.
 
-Kode: `lab/dcxlab/control_policy.py` (referanse), `DCXCore/Policy/ControlPolicy.swift`.
-Katalog: `data/control_catalog.json`. Testvektorer: `spec/test-vectors/control_policy_v2.json`.
-Gatewayen har ikke styring ennå. `CONTROL_REQUEST` (0x60) er planlagt i DCX Link og bygges først
-når den første meldingen er tatt opp og verifisert.
+Kode: `lab/dcxlab/control_policy.py` (referanse), `DCXCore/Policy/ControlPolicy.swift` og
+`dcx_control.c` i gatewayen. Katalog: `data/control_catalog.json`. Gatewayen har en generert kopi
+(`dcx_control_catalog.c`). En test feiler hvis kopien ikke stemmer med JSON-filene.
+Testvektorer: `spec/test-vectors/control_policy_v2.json`. De passerer i Python, C og Swift.
+
+Appen sender bare en nøkkel til gatewayen (`CONTROL_REQUEST`, `spec/dcx-link-v1.md` §5.1).
+Gatewayen sjekker alt på nytt med egne bussmålinger før den sender. Den krever `DIAG_READ`, en ny
+bekreftelse fra deg for hver sending og målinger som er yngre enn 1 sekund. Den sender bare på
+HS-CAN, og aldri når bussen er stille. MS-CAN er alltid bare lytting i fastvaren.
 
 En styremelding sendes bare når **alle** disse er oppfylt:
 

@@ -44,6 +44,13 @@ static void emit_diag_text(dcx_gateway_t *gw, uint16_t corr, uint8_t status, con
     emit_diag(gw, corr, status, 0, (const uint8_t *)text, strlen(text));
 }
 
+static void emit_control(dcx_gateway_t *gw, uint16_t corr, uint8_t status, int32_t readback, const char *msg)
+{
+    uint8_t buf[7 + 2 * DCX_CONTROL_TEXT_LEN];
+    size_t n = dcx_encode_control_result(corr, status, readback, msg, buf, sizeof buf);
+    emit(gw, DCX_MSG_CONTROL_RESULT, buf, n);
+}
+
 /* ---------------------------------------------------------------- log ring */
 
 static void log_append(dcx_log_t *log, const dcx_can_record_t *r)
@@ -60,7 +67,7 @@ static bool isotp_can_tx(void *ctx, uint32_t id, const uint8_t data[8])
     dcx_gateway_t *gw = ctx;
     /* Last line of defence: the CAN controller is only in normal (transmitting) mode in DIAG_READ. */
     if (!gw->authenticated || gw->mode != DCX_MODE_DIAG_READ) return false;
-    if (!gw->p.can_tx(gw->p.ctx, gw->diag_bus, id, data)) return false;
+    if (!gw->p.can_tx(gw->p.ctx, gw->diag_bus, id, data, 8)) return false;
     gw->tx_frames++;
     return true;
 }
@@ -103,6 +110,7 @@ void dcx_gw_on_connect(dcx_gateway_t *gw)
 {
     gw->connected = true;
     gw->authenticated = false;
+    gw->last_confirm = 0;
     gw->have_nonce = false;
     gw->max_payload = dcx_max_payload_for_mtu(23);
     gw->n_pending = 0;
@@ -115,6 +123,10 @@ static void set_mode(dcx_gateway_t *gw, uint8_t mode)
     if (gw->diag_active) {
         dcx_isotp_abort(&gw->isotp);
         gw->diag_active = false;
+    }
+    if (gw->ctl_active) {
+        gw->ctl_active = false;
+        emit_control(gw, gw->ctl_corr, DCX_CONTROL_WRONG_MODE, DCX_READBACK_UNKNOWN, "avbrutt: modus endret");
     }
     gw->mode = mode;
     gw->p.apply_mode(gw->p.ctx, (dcx_mode_t)mode);
@@ -142,6 +154,7 @@ static void handle_hello(dcx_gateway_t *gw, const dcx_message_t *m)
     gw->p.random(gw->p.ctx, gw->gw_nonce, DCX_NONCE_LEN);
     gw->have_nonce = true;
     gw->authenticated = false;
+    gw->last_confirm = 0;
     uint8_t buf[23 + 255];
     size_t n = dcx_encode_hello_ack(DCX_VERSION, gw->caps, gw->gw_nonce, gw->mode, gw->firmware, buf, sizeof buf);
     emit(gw, DCX_MSG_HELLO_ACK, buf, n);
@@ -247,6 +260,117 @@ static void handle_diag_request(dcx_gateway_t *gw, const dcx_message_t *m)
     }
 }
 
+/* ---------------------------------------------------------------- policy v2 control */
+
+static bool bus_awake(dcx_gateway_t *gw, uint32_t t)
+{
+    return gw->seen_can && t - gw->last_can_rx_ms <= DCX_BUS_IDLE_MS;
+}
+
+/* Only measurements newer than DCX_SIGNAL_MAX_AGE_MS count. */
+static void fresh_signals(const dcx_gateway_t *gw, uint32_t t, dcx_signal_state_t *st)
+{
+    for (size_t i = 0; i < DCX_SIGNAL_COUNT; i++) {
+        st->v[i] = gw->sig[i];
+        if (st->v[i].present && t - gw->sig_at_ms[i] > DCX_SIGNAL_MAX_AGE_MS) st->v[i].present = false;
+    }
+}
+
+static int32_t readback_value(const dcx_gateway_t *gw, size_t index, uint32_t t)
+{
+    int8_t s = DCX_CONTROLS[index].readback;
+    if (s < 0 || (size_t)s >= DCX_SIGNAL_COUNT) return DCX_READBACK_UNKNOWN;
+    dcx_signal_state_t st;
+    fresh_signals(gw, t, &st);
+    const dcx_signal_value_t *v = &st.v[s];
+    if (!v->present || !dcx_signal_trusted(gw->target, v->verification)) return DCX_READBACK_UNKNOWN;
+    double x = v->value * 1000.0;
+    if (x >= 2147483647.0) return INT32_MAX;
+    if (x <= -2147483647.0) return -INT32_MAX;
+    return (int32_t)(x < 0 ? x - 0.5 : x + 0.5);
+}
+
+/* Last line of defence for control frames: authenticated, DIAG_READ (HS-CAN in normal mode), HS-CAN only,
+ * 11-bit outside the diagnostic range. */
+static bool control_can_tx(dcx_gateway_t *gw, const dcx_control_frame_t *f)
+{
+    if (!gw->authenticated || gw->mode != DCX_MODE_DIAG_READ || f->bus != DCX_CAN_HS) return false;
+    if (f->can_id >= 0x700u || f->len > 8) return false;
+    uint8_t data[8] = {0};
+    memcpy(data, f->data, f->len);
+    if (!gw->p.can_tx(gw->p.ctx, 0, f->can_id, data, f->len)) return false;
+    gw->tx_frames++;
+    return true;
+}
+
+static void control_pump(dcx_gateway_t *gw, uint32_t t)
+{
+    if (!gw->ctl_active || (int32_t)(t - gw->ctl_next_ms) < 0) return;
+    if (!control_can_tx(gw, gw->ctl_frame)) {
+        gw->ctl_active = false;
+        emit_control(gw, gw->ctl_corr, DCX_CONTROL_BUS_ERROR, DCX_READBACK_UNKNOWN, "sending feilet");
+        return;
+    }
+    if (--gw->ctl_left == 0) {
+        gw->ctl_active = false;
+        emit_control(gw, gw->ctl_corr, DCX_CONTROL_SENT, readback_value(gw, gw->ctl_index, t), "sendt");
+        return;
+    }
+    gw->ctl_next_ms = t + gw->ctl_frame->interval_ms;
+}
+
+static void handle_control_request(dcx_gateway_t *gw, const dcx_message_t *m)
+{
+    dcx_control_request_t req;
+    if (dcx_decode_control_request(m->payload, m->payload_len, &req)) {
+        emit_error(gw, DCX_ERR_INVALID_PAYLOAD, "CONTROL_REQUEST length");
+        return;
+    }
+    if (gw->mode != DCX_MODE_DIAG_READ) {
+        emit_control(gw, req.corr, DCX_CONTROL_WRONG_MODE, DCX_READBACK_UNKNOWN, "gatewayen er ikke i DIAG_READ");
+        return;
+    }
+    if (gw->ctl_active || gw->diag_active) {
+        emit_control(gw, req.corr, DCX_CONTROL_BUS_ERROR, DCX_READBACK_UNKNOWN, "opptatt");
+        return;
+    }
+    bool confirmed = req.confirm > gw->last_confirm;
+    if (confirmed) gw->last_confirm = req.confirm; /* each confirmation counts once */
+    uint32_t t = now(gw);
+    dcx_signal_state_t st;
+    fresh_signals(gw, t, &st);
+    static dcx_control_decision_t d; /* ~560 bytes: keep off the task stack */
+    dcx_control_evaluate(req.control_id, gw->target, &st, confirmed, req.confirmations, t, gw->ctl_last, &d);
+    if (!d.allowed) {
+        char msg[2 * DCX_CONTROL_TEXT_LEN];
+        dcx_control_message(&d, msg, sizeof msg);
+        emit_control(gw, req.corr, d.n_failed ? DCX_CONTROL_PRECONDITION_FAILED : DCX_CONTROL_POLICY_REJECTED,
+                     DCX_READBACK_UNKNOWN, msg);
+        return;
+    }
+    size_t index = 0;
+    const dcx_control_frame_t *f = dcx_control_frame_for(dcx_control_find(req.control_id, &index), gw->target);
+    if (!f || f->bus != DCX_CAN_HS) {
+        emit_control(gw, req.corr, DCX_CONTROL_POLICY_REJECTED, DCX_READBACK_UNKNOWN,
+                     "styring på MS-CAN støttes ikke: MS-CAN er bare lytting i fastvaren");
+        return;
+    }
+    if (gw->target != DCX_TARGET_SIMULATOR && !bus_awake(gw, t)) {
+        emit_control(gw, req.corr, DCX_CONTROL_BUS_ERROR, DCX_READBACK_UNKNOWN,
+                     "bussen er stille (bilen sover), ingenting sendt");
+        return;
+    }
+    gw->ctl_last[index].sent = true;
+    gw->ctl_last[index].at_ms = t;
+    gw->ctl_active = true;
+    gw->ctl_corr = req.corr;
+    gw->ctl_index = index;
+    gw->ctl_frame = f;
+    gw->ctl_left = f->repeat;
+    gw->ctl_next_ms = t;
+    control_pump(gw, t);
+}
+
 static void handle_log_sync(dcx_gateway_t *gw, const dcx_message_t *m)
 {
     if (m->payload_len != 4) {
@@ -306,6 +430,9 @@ static void handle(dcx_gateway_t *gw, const dcx_message_t *m)
     case DCX_MSG_LOG_SYNC_REQUEST:
         handle_log_sync(gw, m);
         break;
+    case DCX_MSG_CONTROL_REQUEST:
+        handle_control_request(gw, m);
+        break;
     case DCX_MSG_ACK:
     case DCX_MSG_ERROR:
         break;
@@ -342,6 +469,19 @@ void dcx_gw_on_can(dcx_gateway_t *gw, const dcx_can_record_t *rec)
     gw->rx_frames++;
     gw->last_can_rx_ms = now(gw);
     gw->seen_can = true;
+    if (!rec->extended) {
+        for (size_t i = 0; i < DCX_SIGNAL_COUNT; i++) {
+            const dcx_signal_layout_t *l = dcx_signal_layout_for(i, gw->target);
+            double v;
+            if (!l || l->bus != rec->bus || l->can_id != rec->can_id) continue;
+            if (!dcx_signal_decode(l, rec->data, rec->dlc, &v)) continue;
+            gw->sig[i].present = true;
+            gw->sig[i].value = v;
+            gw->sig[i].verification = gw->target == DCX_TARGET_SIMULATOR ? DCX_VER_SIMULATED
+                                                                         : DCX_SIGNALS[i].vehicle_verification;
+            gw->sig_at_ms[i] = gw->last_can_rx_ms;
+        }
+    }
     if (gw->diag_active && rec->bus == gw->diag_bus && !rec->extended) {
         dcx_isotp_on_frame(&gw->isotp, rec->can_id, rec->data, rec->dlc, gw->last_can_rx_ms);
     }
@@ -380,6 +520,7 @@ static void flush_pending(dcx_gateway_t *gw)
 void dcx_gw_poll(dcx_gateway_t *gw)
 {
     uint32_t t = now(gw);
+    control_pump(gw, t);
     if (gw->diag_active) {
         if (dcx_isotp_poll(&gw->isotp, t) == DCX_ISOTP_DONE) {
             gw->diag_active = false;

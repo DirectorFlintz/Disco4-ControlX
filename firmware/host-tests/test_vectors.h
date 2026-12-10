@@ -161,3 +161,205 @@ static const can_rec_vec_t CAN_RECORDS[] = {
   {2500u, 0x18DAF110u, true, 1, cr_1, 3},
 };
 static const uint8_t CAN_FRAMES_ENCODED[] = {0x02, 0xE8, 0x03, 0x00, 0x00, 0xA0, 0x00, 0x00, 0x00, 0x00, 0x08, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0xC4, 0x09, 0x00, 0x00, 0x10, 0xF1, 0xDA, 0x98, 0x01, 0x03, 0x02, 0x10, 0x01};
+
+/* ---- policy v2 (control_policy_v2.json, control_frames_v2.json, signal_decode.json) ---- */
+typedef struct { const char *signal; double value; const char *verification; } ctl_state_vec_t;
+typedef struct { const char *control; const char *target; const ctl_state_vec_t *state; size_t n_state; bool confirmed; uint8_t confirmations; bool allowed; const char *reason; size_t n_failed; const char *const *failed; } ctl_vec_t;
+static const ctl_state_vec_t ctl_st_0[] = {{"vehicle_speed", 0.0, "simulated"}, {"gear_position", 0.0, "simulated"}, {"epb_state", 1.0, "simulated"}};
+static const char *const ctl_fail_0[] = {NULL};
+static const ctl_state_vec_t ctl_st_1[] = {{"vehicle_speed", 0.0, "simulated"}, {"gear_position", 0.0, "simulated"}, {"epb_state", 1.0, "simulated"}};
+static const char *const ctl_fail_1[] = {NULL};
+static const ctl_state_vec_t ctl_st_2[] = {{"vehicle_speed", 0.0, "simulated"}, {"gear_position", 0.0, "simulated"}, {"epb_state", 1.0, "simulated"}};
+static const char *const ctl_fail_2[] = {NULL};
+static const ctl_state_vec_t ctl_st_3[] = {{"vehicle_speed", 0.0, "simulated"}, {"gear_position", 0.0, "simulated"}, {"epb_state", 1.0, "simulated"}};
+static const char *const ctl_fail_3[] = {NULL};
+static const ctl_state_vec_t ctl_st_4[] = {{"vehicle_speed", 0.0, "simulated"}, {"gear_position", 0.0, "simulated"}, {"epb_state", 1.0, "simulated"}};
+static const char *const ctl_fail_4[] = {NULL};
+static const ctl_state_vec_t ctl_st_5[] = {{"gear_position", 0.0, "simulated"}, {"epb_state", 1.0, "simulated"}};
+static const char *const ctl_fail_5[] = {"vehicle_speed er ikke m\303\245lt"};
+static const ctl_state_vec_t ctl_st_6[] = {{"vehicle_speed", 0.0, "hypothesis"}};
+static const char *const ctl_fail_6[] = {"vehicle_speed er ikke verifisert (hypothesis)"};
+static const ctl_state_vec_t ctl_st_7[] = {{"vehicle_speed", 0.3, "probable"}};
+static const char *const ctl_fail_7[] = {NULL};
+static const ctl_state_vec_t ctl_st_8[] = {{"gear_position", 0.0, "simulated"}, {"epb_state", 1.0, "simulated"}};
+static const char *const ctl_fail_8[] = {"vehicle_speed er ikke m\303\245lt", "du m\303\245 bekrefte at bilen st\303\245r ute"};
+static const ctl_state_vec_t ctl_st_9[] = {{"vehicle_speed", 42.0, "simulated"}, {"gear_position", 3.0, "simulated"}, {"epb_state", 0.0, "simulated"}};
+static const char *const ctl_fail_9[] = {"speed_zero er ikke oppfylt"};
+static const ctl_state_vec_t ctl_st_10[] = {{"vehicle_speed", 0.0, "simulated"}, {"gear_position", 0.0, "simulated"}, {"epb_state", 1.0, "simulated"}};
+static const char *const ctl_fail_10[] = {NULL};
+static const ctl_state_vec_t ctl_st_11[] = {{"vehicle_speed", 0.0, "unknown"}, {"gear_position", 0.0, "unknown"}, {"epb_state", 1.0, "unknown"}};
+static const char *const ctl_fail_11[] = {NULL};
+static const ctl_state_vec_t ctl_st_12[] = {{"vehicle_speed", 0.0, "simulated"}, {"gear_position", 0.0, "simulated"}, {"epb_state", 1.0, "simulated"}};
+static const char *const ctl_fail_12[] = {NULL};
+static const ctl_state_vec_t ctl_st_13[] = {{"vehicle_speed", 0.0, "simulated"}, {"gear_position", 0.0, "simulated"}, {"epb_state", 1.0, "simulated"}};
+static const char *const ctl_fail_13[] = {NULL};
+static const ctl_state_vec_t ctl_st_14[] = {{"vehicle_speed", 42.0, "simulated"}, {"gear_position", 3.0, "simulated"}, {"epb_state", 0.0, "simulated"}};
+static const char *const ctl_fail_14[] = {NULL};
+static const ctl_state_vec_t ctl_st_15[] = {{"vehicle_speed", 0.0, "simulated"}, {"gear_position", 0.0, "simulated"}, {"epb_state", 1.0, "simulated"}};
+static const char *const ctl_fail_15[] = {"du m\303\245 bekrefte at bilen st\303\245r ute"};
+static const ctl_state_vec_t ctl_st_16[] = {{"vehicle_speed", 0.0, "simulated"}, {"gear_position", 0.0, "simulated"}, {"epb_state", 1.0, "simulated"}};
+static const char *const ctl_fail_16[] = {NULL};
+static const ctl_state_vec_t ctl_st_17[] = {{NULL, 0.0, NULL}};
+static const char *const ctl_fail_17[] = {NULL};
+static const ctl_state_vec_t ctl_st_18[] = {{"vehicle_speed", 42.0, "simulated"}, {"gear_position", 3.0, "simulated"}, {"epb_state", 0.0, "simulated"}};
+static const char *const ctl_fail_18[] = {NULL};
+static const ctl_state_vec_t ctl_st_19[] = {{"vehicle_speed", 0.0, "simulated"}, {"gear_position", 0.0, "simulated"}, {"epb_state", 1.0, "simulated"}};
+static const char *const ctl_fail_19[] = {NULL};
+static const ctl_state_vec_t ctl_st_20[] = {{"vehicle_speed", 0.0, "simulated"}, {"gear_position", 0.0, "simulated"}, {"epb_state", 1.0, "simulated"}};
+static const char *const ctl_fail_20[] = {NULL};
+static const ctl_vec_t CONTROL_VECTORS[] = {
+  {"eas_access", "simulator", ctl_st_0, 3, true, 0, true, "tillatt", 0, ctl_fail_0},
+  {"eas_auto_access_on_park", "vehicle", ctl_st_1, 3, true, 0, false, "automatikk sender via sin handling, ikke direkte", 0, ctl_fail_1},
+  {"eas_hold_at_speed", "vehicle", ctl_st_2, 3, true, 0, false, "avvist i policy v2", 0, ctl_fail_2},
+  {"eas_level", "vehicle", ctl_st_3, 3, true, 0, false, "metoden 'service_mode' er ikke implementert", 0, ctl_fail_3},
+  {"eas_level", "bench", ctl_st_4, 3, true, 0, false, "metoden 'service_mode' er ikke implementert", 0, ctl_fail_4},
+  {"windows_global_open", "simulator", ctl_st_5, 2, true, 0, false, "forutsetning ikke oppfylt", 1, ctl_fail_5},
+  {"eas_access", "simulator", ctl_st_6, 1, false, 0, false, "forutsetning ikke oppfylt", 1, ctl_fail_6},
+  {"eas_access", "simulator", ctl_st_7, 1, true, 0, true, "tillatt", 0, ctl_fail_7},
+  {"ffbh_start", "simulator", ctl_st_8, 2, true, 0, false, "forutsetning ikke oppfylt", 2, ctl_fail_8},
+  {"eas_access", "simulator", ctl_st_9, 3, true, 0, false, "forutsetning ikke oppfylt", 1, ctl_fail_9},
+  {"eas_access", "simulator", ctl_st_10, 3, false, 0, false, "mangler bekreftelse fra deg", 0, ctl_fail_10},
+  {"eas_access", "vehicle", ctl_st_11, 3, true, 0, false, "status 'unrecorded' er for lav for vehicle", 0, ctl_fail_11},
+  {"eas_access", "bench", ctl_st_12, 3, true, 0, false, "status 'unrecorded' er for lav for bench", 0, ctl_fail_12},
+  {"windows_global_close", "simulator", ctl_st_13, 3, true, 0, true, "tillatt", 0, ctl_fail_13},
+  {"interior_light_toggle", "simulator", ctl_st_14, 3, true, 0, true, "tillatt", 0, ctl_fail_14},
+  {"ffbh_start", "simulator", ctl_st_15, 3, true, 0, false, "forutsetning ikke oppfylt", 1, ctl_fail_15},
+  {"ffbh_start", "simulator", ctl_st_16, 3, true, 1, true, "tillatt", 0, ctl_fail_16},
+  {"ffbh_stop", "vehicle", ctl_st_17, 0, true, 0, false, "metoden 'research' er ikke implementert", 0, ctl_fail_17},
+  {"eas_hold_at_speed", "simulator", ctl_st_18, 3, true, 0, false, "avvist i policy v2", 0, ctl_fail_18},
+  {"eas_auto_access_on_park", "simulator", ctl_st_19, 3, true, 0, false, "automatikk sender via sin handling, ikke direkte", 0, ctl_fail_19},
+  {"does_not_exist", "simulator", ctl_st_20, 3, true, 0, false, "ukjent styrefunksjon", 0, ctl_fail_20},
+};
+typedef struct { bool has_frame; uint8_t bus; uint32_t can_id; const uint8_t *data; uint8_t len; uint8_t repeat; uint16_t interval_ms; int8_t counter; int8_t other; bool real; const char *reason; } frm_vec_t;
+static const uint8_t frm_d_1[] = {0x01};
+static const uint8_t frm_d_2[] = {0x01};
+static const uint8_t frm_d_3[] = {0x01};
+static const uint8_t frm_d_4[] = {0x01};
+static const uint8_t frm_d_5[] = {0x01};
+static const uint8_t frm_d_6[] = {0x01};
+static const uint8_t frm_d_7[] = {0x01};
+static const uint8_t frm_d_8[] = {0x01};
+static const uint8_t frm_d_9[] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+static const uint8_t frm_d_10[] = {0x01};
+static const uint8_t frm_d_11[] = {0x01};
+static const uint8_t frm_d_12[] = {0x01};
+static const frm_vec_t FRAME_CHECK_VECTORS[] = {
+  {false, 0, 0, NULL, 0, 0, 0, 0, 0, false, "ingen melding tatt opp"},
+  {true, DCX_CAN_MS, 0x123u, frm_d_1, 1, 1, 50, DCX_FACT_UNKNOWN, DCX_FACT_UNKNOWN, false, NULL},
+  {true, DCX_CAN_MS, 0x123u, frm_d_2, 1, 1, 50, DCX_FACT_UNKNOWN, DCX_FACT_UNKNOWN, true, "ukjent om meldingen har teller eller sjekksum"},
+  {true, DCX_CAN_MS, 0x123u, frm_d_3, 1, 1, 50, DCX_FACT_YES, DCX_FACT_NO, true, "meldingen har teller eller sjekksum"},
+  {true, DCX_CAN_MS, 0x123u, frm_d_4, 1, 1, 50, DCX_FACT_NO, DCX_FACT_UNKNOWN, true, "ukjent om en annen modul sender samme ID"},
+  {true, DCX_CAN_MS, 0x123u, frm_d_5, 1, 1, 50, DCX_FACT_NO, DCX_FACT_YES, true, "en annen modul sender samme ID"},
+  {true, DCX_CAN_MS, 0x123u, frm_d_6, 1, 1, 50, DCX_FACT_NO, DCX_FACT_NO, true, NULL},
+  {true, DCX_CAN_MS, 0x7E0u, frm_d_7, 1, 1, 50, DCX_FACT_NO, DCX_FACT_NO, true, "diagnose-ID-er (0x700-0x7FF) kan ikke sendes som styring"},
+  {true, DCX_CAN_MS, 0x18DAF110u, frm_d_8, 1, 1, 50, DCX_FACT_NO, DCX_FACT_NO, true, "bare 11-bit ID"},
+  {true, DCX_CAN_MS, 0x123u, frm_d_9, 9, 1, 50, DCX_FACT_NO, DCX_FACT_NO, true, "mer enn 8 byte"},
+  {true, DCX_CAN_OTHER, 0x123u, frm_d_10, 1, 1, 50, DCX_FACT_NO, DCX_FACT_NO, true, "ukjent buss"},
+  {true, DCX_CAN_MS, 0x123u, frm_d_11, 1, 11, 50, DCX_FACT_NO, DCX_FACT_NO, true, "1-10 repetisjoner"},
+  {true, DCX_CAN_MS, 0x123u, frm_d_12, 1, 3, 10, DCX_FACT_NO, DCX_FACT_NO, true, "minst 20 ms mellom repetisjoner"},
+};
+typedef struct { uint8_t bus; uint32_t can_id; uint8_t byte; uint8_t bit; uint8_t length; bool little; bool is_signed; double scale; double offset; const uint8_t *data; uint8_t dlc; bool ok; double value; } sig_vec_t;
+static const uint8_t sig_d_0[] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+static const uint8_t sig_d_1[] = {0x10, 0x68, 0xFF, 0x00, 0xA5, 0xC3, 0xB2, 0xF1};
+static const uint8_t sig_d_2[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+static const uint8_t sig_d_3[] = {0x01, 0x02};
+static const uint8_t sig_d_4[] = {0x80, 0x00, 0xF0, 0x0F, 0x0F, 0x7E, 0x00, 0x80};
+static const uint8_t sig_d_5[] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+static const uint8_t sig_d_6[] = {0x10, 0x68, 0xFF, 0x00, 0xA5, 0xC3, 0xB2, 0xF1};
+static const uint8_t sig_d_7[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+static const uint8_t sig_d_8[] = {0x01, 0x02};
+static const uint8_t sig_d_9[] = {0x80, 0x00, 0xF0, 0x0F, 0x0F, 0x7E, 0x00, 0x80};
+static const uint8_t sig_d_10[] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+static const uint8_t sig_d_11[] = {0x10, 0x68, 0xFF, 0x00, 0xA5, 0xC3, 0xB2, 0xF1};
+static const uint8_t sig_d_12[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+static const uint8_t sig_d_13[] = {0x01, 0x02};
+static const uint8_t sig_d_14[] = {0x80, 0x00, 0xF0, 0x0F, 0x0F, 0x7E, 0x00, 0x80};
+static const uint8_t sig_d_15[] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+static const uint8_t sig_d_16[] = {0x10, 0x68, 0xFF, 0x00, 0xA5, 0xC3, 0xB2, 0xF1};
+static const uint8_t sig_d_17[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+static const uint8_t sig_d_18[] = {0x01, 0x02};
+static const uint8_t sig_d_19[] = {0x80, 0x00, 0xF0, 0x0F, 0x0F, 0x7E, 0x00, 0x80};
+static const uint8_t sig_d_20[] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+static const uint8_t sig_d_21[] = {0x10, 0x68, 0xFF, 0x00, 0xA5, 0xC3, 0xB2, 0xF1};
+static const uint8_t sig_d_22[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+static const uint8_t sig_d_23[] = {0x01, 0x02};
+static const uint8_t sig_d_24[] = {0x80, 0x00, 0xF0, 0x0F, 0x0F, 0x7E, 0x00, 0x80};
+static const uint8_t sig_d_25[] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+static const uint8_t sig_d_26[] = {0x10, 0x68, 0xFF, 0x00, 0xA5, 0xC3, 0xB2, 0xF1};
+static const uint8_t sig_d_27[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+static const uint8_t sig_d_28[] = {0x01, 0x02};
+static const uint8_t sig_d_29[] = {0x80, 0x00, 0xF0, 0x0F, 0x0F, 0x7E, 0x00, 0x80};
+static const uint8_t sig_d_30[] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+static const uint8_t sig_d_31[] = {0x10, 0x68, 0xFF, 0x00, 0xA5, 0xC3, 0xB2, 0xF1};
+static const uint8_t sig_d_32[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+static const uint8_t sig_d_33[] = {0x01, 0x02};
+static const uint8_t sig_d_34[] = {0x80, 0x00, 0xF0, 0x0F, 0x0F, 0x7E, 0x00, 0x80};
+static const uint8_t sig_d_35[] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+static const uint8_t sig_d_36[] = {0x10, 0x68, 0xFF, 0x00, 0xA5, 0xC3, 0xB2, 0xF1};
+static const uint8_t sig_d_37[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+static const uint8_t sig_d_38[] = {0x01, 0x02};
+static const uint8_t sig_d_39[] = {0x80, 0x00, 0xF0, 0x0F, 0x0F, 0x7E, 0x00, 0x80};
+static const uint8_t sig_d_40[] = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+static const uint8_t sig_d_41[] = {0x10, 0x68, 0xFF, 0x00, 0xA5, 0xC3, 0xB2, 0xF1};
+static const uint8_t sig_d_42[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+static const uint8_t sig_d_43[] = {0x01, 0x02};
+static const uint8_t sig_d_44[] = {0x80, 0x00, 0xF0, 0x0F, 0x0F, 0x7E, 0x00, 0x80};
+static const sig_vec_t SIGNAL_VECTORS[] = {
+  {DCX_CAN_HS, 0x100u, 0, 0, 16, false, false, 0.01, 0.0, sig_d_0, 8, true, 0.0},
+  {DCX_CAN_HS, 0x100u, 0, 0, 16, false, false, 0.01, 0.0, sig_d_1, 8, true, 42.0},
+  {DCX_CAN_HS, 0x100u, 0, 0, 16, false, false, 0.01, 0.0, sig_d_2, 8, true, 655.35},
+  {DCX_CAN_HS, 0x100u, 0, 0, 16, false, false, 0.01, 0.0, sig_d_3, 2, true, 2.58},
+  {DCX_CAN_HS, 0x100u, 0, 0, 16, false, false, 0.01, 0.0, sig_d_4, 8, true, 327.68},
+  {DCX_CAN_HS, 0x100u, 2, 4, 4, false, false, 1.0, 0.0, sig_d_5, 8, true, 0.0},
+  {DCX_CAN_HS, 0x100u, 2, 4, 4, false, false, 1.0, 0.0, sig_d_6, 8, true, 15.0},
+  {DCX_CAN_HS, 0x100u, 2, 4, 4, false, false, 1.0, 0.0, sig_d_7, 8, true, 15.0},
+  {DCX_CAN_HS, 0x100u, 2, 4, 4, false, false, 1.0, 0.0, sig_d_8, 2, false, 0.0},
+  {DCX_CAN_HS, 0x100u, 2, 4, 4, false, false, 1.0, 0.0, sig_d_9, 8, true, 15.0},
+  {DCX_CAN_MS, 0x200u, 1, 3, 12, true, true, 0.5, -40.0, sig_d_10, 8, true, -40.0},
+  {DCX_CAN_MS, 0x200u, 1, 3, 12, true, true, 0.5, -40.0, sig_d_11, 8, true, -49.5},
+  {DCX_CAN_MS, 0x200u, 1, 3, 12, true, true, 0.5, -40.0, sig_d_12, 8, true, -40.5},
+  {DCX_CAN_MS, 0x200u, 1, 3, 12, true, true, 0.5, -40.0, sig_d_13, 2, false, 0.0},
+  {DCX_CAN_MS, 0x200u, 1, 3, 12, true, true, 0.5, -40.0, sig_d_14, 8, true, -296.0},
+  {DCX_CAN_HS, 0x300u, 6, 0, 24, false, false, 1.0, 0.0, sig_d_15, 8, false, 0.0},
+  {DCX_CAN_HS, 0x300u, 6, 0, 24, false, false, 1.0, 0.0, sig_d_16, 8, false, 0.0},
+  {DCX_CAN_HS, 0x300u, 6, 0, 24, false, false, 1.0, 0.0, sig_d_17, 8, false, 0.0},
+  {DCX_CAN_HS, 0x300u, 6, 0, 24, false, false, 1.0, 0.0, sig_d_18, 2, false, 0.0},
+  {DCX_CAN_HS, 0x300u, 6, 0, 24, false, false, 1.0, 0.0, sig_d_19, 8, false, 0.0},
+  {DCX_CAN_HS, 0xB4u, 0, 0, 16, false, false, 0.01, 0.0, sig_d_20, 8, true, 0.0},
+  {DCX_CAN_HS, 0xB4u, 0, 0, 16, false, false, 0.01, 0.0, sig_d_21, 8, true, 42.0},
+  {DCX_CAN_HS, 0xB4u, 0, 0, 16, false, false, 0.01, 0.0, sig_d_22, 8, true, 655.35},
+  {DCX_CAN_HS, 0xB4u, 0, 0, 16, false, false, 0.01, 0.0, sig_d_23, 2, true, 2.58},
+  {DCX_CAN_HS, 0xB4u, 0, 0, 16, false, false, 0.01, 0.0, sig_d_24, 8, true, 327.68},
+  {DCX_CAN_HS, 0x6A0u, 1, 0, 8, false, false, 1.0, 0.0, sig_d_25, 8, true, 0.0},
+  {DCX_CAN_HS, 0x6A0u, 1, 0, 8, false, false, 1.0, 0.0, sig_d_26, 8, true, 104.0},
+  {DCX_CAN_HS, 0x6A0u, 1, 0, 8, false, false, 1.0, 0.0, sig_d_27, 8, true, 255.0},
+  {DCX_CAN_HS, 0x6A0u, 1, 0, 8, false, false, 1.0, 0.0, sig_d_28, 2, true, 2.0},
+  {DCX_CAN_HS, 0x6A0u, 1, 0, 8, false, false, 1.0, 0.0, sig_d_29, 8, true, 0.0},
+  {DCX_CAN_HS, 0x6A0u, 2, 0, 8, false, false, 1.0, 0.0, sig_d_30, 8, true, 0.0},
+  {DCX_CAN_HS, 0x6A0u, 2, 0, 8, false, false, 1.0, 0.0, sig_d_31, 8, true, 255.0},
+  {DCX_CAN_HS, 0x6A0u, 2, 0, 8, false, false, 1.0, 0.0, sig_d_32, 8, true, 255.0},
+  {DCX_CAN_HS, 0x6A0u, 2, 0, 8, false, false, 1.0, 0.0, sig_d_33, 2, false, 0.0},
+  {DCX_CAN_HS, 0x6A0u, 2, 0, 8, false, false, 1.0, 0.0, sig_d_34, 8, true, 240.0},
+  {DCX_CAN_HS, 0xA0u, 0, 0, 16, false, false, 0.25, 0.0, sig_d_35, 8, true, 0.0},
+  {DCX_CAN_HS, 0xA0u, 0, 0, 16, false, false, 0.25, 0.0, sig_d_36, 8, true, 1050.0},
+  {DCX_CAN_HS, 0xA0u, 0, 0, 16, false, false, 0.25, 0.0, sig_d_37, 8, true, 16383.75},
+  {DCX_CAN_HS, 0xA0u, 0, 0, 16, false, false, 0.25, 0.0, sig_d_38, 2, true, 64.5},
+  {DCX_CAN_HS, 0xA0u, 0, 0, 16, false, false, 0.25, 0.0, sig_d_39, 8, true, 8192.0},
+  {DCX_CAN_HS, 0x6D0u, 0, 0, 8, false, false, 1.0, 0.0, sig_d_40, 8, true, 0.0},
+  {DCX_CAN_HS, 0x6D0u, 0, 0, 8, false, false, 1.0, 0.0, sig_d_41, 8, true, 16.0},
+  {DCX_CAN_HS, 0x6D0u, 0, 0, 8, false, false, 1.0, 0.0, sig_d_42, 8, true, 255.0},
+  {DCX_CAN_HS, 0x6D0u, 0, 0, 8, false, false, 1.0, 0.0, sig_d_43, 2, true, 1.0},
+  {DCX_CAN_HS, 0x6D0u, 0, 0, 8, false, false, 1.0, 0.0, sig_d_44, 8, true, 128.0},
+};
+static const uint8_t CTL_REQ_ENCODED[] = {0x01, 0x02, 0x70, 0x11, 0x01, 0x00, 0x01, 0x17, 0x65, 0x61, 0x73, 0x5F, 0x61, 0x75, 0x74, 0x6F, 0x5F, 0x61, 0x63, 0x63, 0x65, 0x73, 0x73, 0x5F, 0x6F, 0x6E, 0x5F, 0x70, 0x61, 0x72, 0x6B};
+static const uint16_t CTL_REQ_CORR = 513;
+static const uint32_t CTL_REQ_CONFIRM = 70000u;
+static const uint8_t CTL_REQ_CONFIRMATIONS = 1;
+static const char CTL_REQ_ID[] = "eas_auto_access_on_park";
+typedef struct { uint16_t corr; uint8_t status; int32_t readback; const char *message; const uint8_t *encoded; size_t len; } ctl_res_vec_t;
+static const uint8_t ctl_res_0[] = {0x01, 0x02, 0x00, 0xE8, 0x03, 0x00, 0x00, 0x73, 0x65, 0x6E, 0x64, 0x74};
+static const uint8_t ctl_res_1[] = {0x07, 0x00, 0x02, 0x00, 0x00, 0x00, 0x80, 0x66, 0x6F, 0x72, 0x75, 0x74, 0x73, 0x65, 0x74, 0x6E, 0x69, 0x6E, 0x67, 0x20, 0x69, 0x6B, 0x6B, 0x65, 0x20, 0x6F, 0x70, 0x70, 0x66, 0x79, 0x6C, 0x74, 0x3A, 0x20, 0x76, 0x65, 0x68, 0x69, 0x63, 0x6C, 0x65, 0x5F, 0x73, 0x70, 0x65, 0x65, 0x64, 0x20, 0x65, 0x72, 0x20, 0x69, 0x6B, 0x6B, 0x65, 0x20, 0x6D, 0xC3, 0xA5, 0x6C, 0x74};
+static const ctl_res_vec_t CONTROL_RESULT_VECTORS[] = {
+  {513, 0, 1000, "sendt", ctl_res_0, 12},
+  {7, 2, INT32_MIN, "forutsetning ikke oppfylt: vehicle_speed er ikke m\303\245lt", ctl_res_1, 61},
+};

@@ -41,6 +41,8 @@ class MsgType(IntEnum):
     LOG_SYNC_REQUEST = 0x50
     LOG_CHUNK = 0x51
     LOG_SYNC_DONE = 0x52
+    CONTROL_REQUEST = 0x60
+    CONTROL_RESULT = 0x61
     ACK = 0x7E
     ERROR = 0x7F
 
@@ -69,6 +71,25 @@ class DiagStatus(IntEnum):
     WRONG_MODE = 6
 
 
+class ControlStatus(IntEnum):
+    SENT = 0
+    POLICY_REJECTED = 1
+    PRECONDITION_FAILED = 2
+    WRONG_MODE = 3
+    BUS_ERROR = 4
+
+
+class Confirm(IntFlag):
+    """Extra confirmations the owner gave in the app for this one request."""
+
+    NONE = 0
+    OUTDOORS = 1 << 0
+
+
+CONTROL_ID_MAX = 32
+READBACK_UNKNOWN = -(2**31)
+
+
 class ErrorCode(IntEnum):
     BAD_FRAME = 0x0001
     UNSUPPORTED_TYPE = 0x0002
@@ -86,6 +107,7 @@ class Caps(IntFlag):
     BATTERY_MONITOR = 1 << 3
     DUAL_BUS = 1 << 4
     SIMULATOR = 1 << 5
+    CONTROL = 1 << 6
 
 
 class LinkError(Exception):
@@ -406,3 +428,53 @@ def decode_error(p: bytes) -> tuple[int, str]:
     if len(p) < 2:
         raise LinkError(ErrorCode.INVALID_PAYLOAD, "ERROR length")
     return struct.unpack_from("<H", p)[0], p[2:].decode("utf-8", errors="replace")
+
+
+@dataclass(frozen=True)
+class ControlRequest:
+    """Phone asks the gateway to run one catalog control. Never carries CAN bytes, only the catalog key.
+
+    confirm is a per-session counter the app increases each time the owner confirms an action; the
+    gateway accepts each value once and only in increasing order.
+    """
+
+    corr: int
+    confirm: int
+    confirmations: int
+    control_id: str
+
+    def encode(self) -> bytes:
+        cid = self.control_id.encode("ascii")
+        if not 1 <= len(cid) <= CONTROL_ID_MAX:
+            raise LinkError(ErrorCode.INVALID_PAYLOAD, "control_id length")
+        return struct.pack("<HIBB", self.corr, self.confirm, self.confirmations, len(cid)) + cid
+
+    @staticmethod
+    def decode(p: bytes) -> "ControlRequest":
+        if len(p) < 8:
+            raise LinkError(ErrorCode.INVALID_PAYLOAD, "CONTROL_REQUEST length")
+        corr, confirm, confirmations, n = struct.unpack_from("<HIBB", p)
+        if not 1 <= n <= CONTROL_ID_MAX or len(p) != 8 + n:
+            raise LinkError(ErrorCode.INVALID_PAYLOAD, "CONTROL_REQUEST length")
+        raw = bytes(p[8:])
+        if not all(0x21 <= b <= 0x7E for b in raw):
+            raise LinkError(ErrorCode.INVALID_PAYLOAD, "control_id must be printable ASCII")
+        return ControlRequest(corr, confirm, confirmations, raw.decode("ascii"))
+
+
+@dataclass(frozen=True)
+class ControlResult:
+    corr: int
+    status: int
+    readback: int  # value x1000, READBACK_UNKNOWN when not measured
+    message: str
+
+    def encode(self) -> bytes:
+        return struct.pack("<HBi", self.corr, self.status, self.readback) + self.message.encode("utf-8")
+
+    @staticmethod
+    def decode(p: bytes) -> "ControlResult":
+        if len(p) < 7:
+            raise LinkError(ErrorCode.INVALID_PAYLOAD, "CONTROL_RESULT length")
+        corr, status, readback = struct.unpack_from("<HBi", p)
+        return ControlResult(corr, status, readback, p[7:].decode("utf-8", errors="replace"))

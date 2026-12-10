@@ -43,6 +43,8 @@ typedef enum {
     DCX_MSG_LOG_SYNC_REQUEST = 0x50,
     DCX_MSG_LOG_CHUNK = 0x51,
     DCX_MSG_LOG_SYNC_DONE = 0x52,
+    DCX_MSG_CONTROL_REQUEST = 0x60,
+    DCX_MSG_CONTROL_RESULT = 0x61,
     DCX_MSG_ACK = 0x7E,
     DCX_MSG_ERROR = 0x7F,
 } dcx_msg_type_t;
@@ -67,6 +69,17 @@ typedef enum {
 } dcx_diag_status_t;
 
 typedef enum {
+    DCX_CONTROL_SENT = 0,
+    DCX_CONTROL_POLICY_REJECTED = 1,
+    DCX_CONTROL_PRECONDITION_FAILED = 2,
+    DCX_CONTROL_WRONG_MODE = 3,
+    DCX_CONTROL_BUS_ERROR = 4,
+} dcx_control_status_t;
+
+#define DCX_CONTROL_ID_MAX 32
+#define DCX_READBACK_UNKNOWN INT32_MIN
+
+typedef enum {
     DCX_ERR_BAD_FRAME = 0x0001,
     DCX_ERR_UNSUPPORTED_TYPE = 0x0002,
     DCX_ERR_NOT_AUTHENTICATED = 0x0003,
@@ -83,6 +96,7 @@ enum {
     DCX_CAP_BATTERY_MONITOR = 1u << 3,
     DCX_CAP_DUAL_BUS = 1u << 4,
     DCX_CAP_SIMULATOR = 1u << 5,
+    DCX_CAP_CONTROL = 1u << 6,
 };
 
 /* Little-endian helpers. */
@@ -203,6 +217,19 @@ typedef struct {
 #define DCX_STATUS_LEN 26
 size_t dcx_encode_status(const dcx_status_t *s, uint8_t out[DCX_STATUS_LEN]);
 size_t dcx_encode_error(uint16_t code, const char *msg, uint8_t *out, size_t cap);
+
+/* CONTROL_REQUEST: corr u16, confirm u32, confirmations u8, id_len u8, id[id_len] (printable ASCII). */
+typedef struct {
+    uint16_t corr;
+    uint32_t confirm;
+    uint8_t confirmations;
+    char control_id[DCX_CONTROL_ID_MAX + 1];
+} dcx_control_request_t;
+
+int dcx_decode_control_request(const uint8_t *p, size_t len, dcx_control_request_t *out);
+/* CONTROL_RESULT: corr u16, status u8, readback i32 (value x1000), msg[...] UTF-8 (truncated to fit). */
+size_t dcx_encode_control_result(uint16_t corr, uint8_t status, int32_t readback, const char *msg, uint8_t *out,
+                                 size_t cap);
 
 /* HMAC-SHA256(psk, "DCX1" || client_nonce || gw_nonce) truncated to 16 bytes. */
 void dcx_auth_mac(const uint8_t *psk, size_t psk_len, const uint8_t cn[DCX_NONCE_LEN],

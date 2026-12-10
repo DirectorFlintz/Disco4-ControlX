@@ -23,8 +23,10 @@ Read `docs/sikkerhetspolicy.md` first. Then check the diff against each item and
 - Simulator IDs stay in 0x6A0–0x6F3, clear of published JLR IDs (`test_simulator_ids_avoid_known_jlr_ids`).
 - Preconditions on the vehicle trust only `verified` signals. Simulated values never count for the vehicle.
 - Refused list stays: holding EAS height above the car's speed limits, direct actuator I/O, free writes/CCF, locks/keys/immobiliser, airbags/brakes/steering.
-- `spec/test-vectors/control_policy_v2.json` and `control_frames_v2.json` pass in Python and Swift.
-- The app never sends raw bytes for a control to the gateway, only a catalog key (planned CONTROL_REQUEST).
+- `spec/test-vectors/control_policy_v2.json`, `control_frames_v2.json` and `signal_decode.json` pass in Python, C and Swift.
+- The app never sends raw bytes for a control to the gateway, only a catalog key (CONTROL_REQUEST 0x60).
+- The gateway's `dcx_control_catalog.c` is generated from `data/*.json` (`python3 -m dcxlab vectors`); `lab/tests/test_control_gateway.py` fails if it is stale.
+- The gateway judges preconditions only from its own bus measurements newer than 1000 ms, accepts each `confirm` once, sends controls only on HS-CAN in DIAG_READ, and never on an idle bus.
 
 ## 2. Gateway and firmware
 

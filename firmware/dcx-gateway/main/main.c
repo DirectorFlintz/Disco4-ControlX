@@ -52,10 +52,10 @@ static void p_send(void *ctx, const uint8_t *raw, size_t len)
     ble_link_send(raw, len);
 }
 
-static bool p_can_tx(void *ctx, uint8_t bus, uint32_t id, const uint8_t data[8])
+static bool p_can_tx(void *ctx, uint8_t bus, uint32_t id, const uint8_t data[8], uint8_t dlc)
 {
     (void)ctx;
-    return can_bus_transmit(bus, id, data);
+    return can_bus_transmit(bus, id, data, dlc);
 }
 
 static bool p_apply_mode(void *ctx, dcx_mode_t mode)
@@ -132,7 +132,7 @@ static void gateway_task(void *arg)
         ESP_LOGE(TAG, "no PSK provisioned: every AUTH will fail. Run firmware/tools/make_psk.py");
     }
     uint32_t caps = DCX_CAP_PASSIVE_CAPTURE | DCX_CAP_DIAG_READ | DCX_CAP_LOG_STORAGE | DCX_CAP_BATTERY_MONITOR |
-                    DCX_CAP_DUAL_BUS;
+                    DCX_CAP_DUAL_BUS | DCX_CAP_CONTROL;
     dcx_gw_platform_t plat = {p_send, p_can_tx, p_apply_mode, p_random, p_now_ms, p_fill_status, NULL};
     dcx_gw_init(&s_gw, &plat, key, target, FIRMWARE_VERSION, caps);
     memset(psk, 0, sizeof psk);

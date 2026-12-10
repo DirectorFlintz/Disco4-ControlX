@@ -12,12 +12,14 @@ import threading
 import time
 from dataclasses import dataclass, field
 
-from . import link
+from . import control_policy, link
 from .can import CanFrame
 from .diag_client import DiagClient
 from .ecu_sim import BroadcastGenerator, StateNode, build_vehicle
-from .link import DiagRequest, DiagResponse, DiagStatus, ErrorCode, Frame, HelloAck, Mode, MsgType
+from .link import (ControlRequest, ControlResult, ControlStatus, DiagRequest, DiagResponse, DiagStatus, ErrorCode,
+                   Frame, HelloAck, Mode, MsgType)
 from .policy import Target, evaluate
+from .signals import StatusTracker, catalog as signal_catalog
 from .vbus import VirtualBus
 
 FIRMWARE = "dcx-gw-emu 0.1.0"
@@ -30,6 +32,7 @@ class GatewayEmulator:
     max_payload: int = 166
     bus: VirtualBus = field(default_factory=VirtualBus)
     policy_target: Target = Target.VEHICLE  # emulate real gateway: always vehicle policy
+    control_target: Target = Target.VEHICLE  # policy v2 target; tests switch to SIMULATOR
     send: callable = None  # set by transport: send(bytes)
     mode: Mode = Mode.IDLE
     authenticated: bool = False
@@ -45,8 +48,12 @@ class GatewayEmulator:
     _pending_frames: list = field(default_factory=list)
     _diag: DiagClient = field(default_factory=DiagClient)
     filters: list = field(default_factory=list)
+    _last_confirm: int = 0
+    _last_sent: dict = field(default_factory=dict)
+    tracker: StatusTracker | None = None
 
     def __post_init__(self) -> None:
+        self.tracker = StatusTracker(control_policy.signal_profile(self.control_target))
         self.state, ecus = build_vehicle()
         for node in [StateNode(self.state), *ecus, BroadcastGenerator(self.state)]:
             self.bus.attach(node)
@@ -63,6 +70,8 @@ class GatewayEmulator:
         def on_frame(self, frame: CanFrame, bus) -> None:
             gw = self.gw
             gw.rx_count += 1
+            if frame.bus == 0 and not frame.extended:
+                gw.tracker.feed(frame.can_id, frame.data, frame.timestamp)
             if gw.mode is Mode.PASSIVE and gw._match_filters(frame.can_id):
                 rec = link.CanRecord(int(frame.timestamp * 1e6), frame.can_id, frame.extended, 0, frame.data)
                 gw._pending_frames.append(rec)
@@ -106,8 +115,9 @@ class GatewayEmulator:
                 return
             self._gw_nonce = os.urandom(16)
             self.authenticated = False
+            self._last_confirm = 0
             caps = link.Caps.PASSIVE_CAPTURE | link.Caps.DIAG_READ | link.Caps.LOG_STORAGE | \
-                link.Caps.BATTERY_MONITOR | link.Caps.SIMULATOR
+                link.Caps.BATTERY_MONITOR | link.Caps.SIMULATOR | link.Caps.CONTROL
             self._emit(MsgType.HELLO_ACK, HelloAck(1, int(caps), self._gw_nonce, int(self.mode), FIRMWARE).encode())
             return
         if t == MsgType.AUTH:
@@ -138,6 +148,8 @@ class GatewayEmulator:
             self._emit(MsgType.ACK, struct.pack("<HB", msg.seq, 0))
         elif t == MsgType.DIAG_REQUEST:
             self._diag_request(msg.payload)
+        elif t == MsgType.CONTROL_REQUEST:
+            self._control_request(msg.payload)
         elif t == MsgType.LOG_SYNC_REQUEST:
             (start,) = struct.unpack_from("<I", msg.payload)
             idx = start
@@ -185,6 +197,56 @@ class GatewayEmulator:
             return
         status = DiagStatus.NEGATIVE if result.response[0] == 0x7F else DiagStatus.OK
         self._emit(MsgType.DIAG_RESPONSE, DiagResponse(req.corr, status, result.rx_id, result.response).encode())
+
+    def _control_request(self, payload: bytes) -> None:
+        """Policy v2 on the gateway (C: handle_control_request). The app sends a key, never CAN bytes."""
+        try:
+            req = ControlRequest.decode(payload)
+        except link.LinkError as exc:
+            self.error(exc.code, str(exc))
+            return
+
+        def reply(status: ControlStatus, message: str, readback: int = link.READBACK_UNKNOWN) -> None:
+            self._emit(MsgType.CONTROL_RESULT, ControlResult(req.corr, int(status), readback, message).encode())
+
+        if self.mode is not Mode.DIAG_READ:
+            reply(ControlStatus.WRONG_MODE, "gatewayen er ikke i DIAG_READ")
+            return
+        confirmed = req.confirm > self._last_confirm
+        if confirmed:
+            self._last_confirm = req.confirm  # each confirmation counts once
+        target, now = self.control_target, self.bus.now
+        state = self.tracker.state(now, control_policy.SIGNAL_MAX_AGE_S)
+        conf = {"outdoors"} if req.confirmations & link.Confirm.OUTDOORS else set()
+        d = control_policy.evaluate_control(req.control_id, target, state, confirmed, frozenset(conf), now,
+                                            self._last_sent)
+        if not d.allowed:
+            status = ControlStatus.PRECONDITION_FAILED if d.failed else ControlStatus.POLICY_REJECTED
+            reply(status, control_policy.result_message(d))
+            return
+        frame = control_policy.control_frame(req.control_id, target)
+        if frame["bus"] != "HS":
+            reply(ControlStatus.POLICY_REJECTED, "styring på MS-CAN støttes ikke: MS-CAN er bare lytting i fastvaren")
+            return
+        self._last_sent[req.control_id] = now
+        data, can_id = bytes.fromhex(frame["data"]), int(frame["can_id"], 16)
+        repeat = frame.get("repeat", 1)
+        for i in range(repeat):
+            self.bus.send(CanFrame(can_id, data))
+            self.tx_count += 1
+            self.bus.run(frame.get("interval_ms", 0) / 1000 if i < repeat - 1 else 0.001)
+        reply(ControlStatus.SENT, "sendt", self._readback(req.control_id))
+
+    def _readback(self, control_id: str) -> int:
+        """Last trusted value of the control's readback signal x1000, or READBACK_UNKNOWN."""
+        sid = control_policy.controls()[control_id].get("readback")
+        state = self.tracker.state(self.bus.now, control_policy.SIGNAL_MAX_AGE_S)
+        if sid not in state or sid not in signal_catalog():
+            return link.READBACK_UNKNOWN
+        value, verification = state[sid]
+        if verification not in control_policy.SIGNAL_TRUST[self.control_target]:
+            return link.READBACK_UNKNOWN
+        return max(-(2**31) + 1, min(2**31 - 1, round(value * 1000)))
 
     # ------------------------------------------------------------------ periodic
     def status(self) -> link.Status:

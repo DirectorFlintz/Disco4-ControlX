@@ -80,8 +80,8 @@ offset  size  felt
 | `0x50` | LOG_SYNC_REQUEST | T→G | ja | `from_record u32` |
 | `0x51` | LOG_CHUNK | G→T | – | `first_record u32`, `count u8`, poster som i `CAN_FRAMES` |
 | `0x52` | LOG_SYNC_DONE | G→T | – | `next_record u32` |
-| `0x60` | CONTROL_REQUEST | T→G | ja | **Planlagt, ikke implementert.** Se §5.1 |
-| `0x61` | CONTROL_RESULT | G→T | – | **Planlagt, ikke implementert.** Se §5.1 |
+| `0x60` | CONTROL_REQUEST | T→G | ja | `corr u16`, `confirm u32`, `confirmations u8`, `id_len u8`, `control_id[id_len]` (se §5.1) |
+| `0x61` | CONTROL_RESULT | G→T | – | `corr u16`, `status u8`, `readback i32`, `msg[...]` (UTF-8, se §5.1) |
 | `0x7E` | ACK | begge | – | `acked_seq u16`, `status u8` |
 | `0x7F` | ERROR | begge | – | `code u16`, `msg[...]` (UTF-8) |
 
@@ -133,7 +133,7 @@ nøyaktig én `DIAG_RESPONSE`.
 | 3 | BATTERY_MONITOR |
 | 4 | DUAL_BUS (to CAN-kanaler) |
 | 5 | SIMULATOR (gatewayen er en emulator, ikke ekte maskinvare) |
-| 6 | CONTROL (planlagt: policy v2-styring, se §5.1) |
+| 6 | CONTROL (policy v2-styring, se §5.1) |
 
 ## 4. Autentisering
 
@@ -158,26 +158,51 @@ per-melding-MAC i v2.
 Se `docs/sikkerhetspolicy.md`. Gatewayen er siste forsvarslinje: den sjekker hver `DIAG_REQUEST`
 mot en hardkodet allowlist før noe sendes på CAN-bussen, uavhengig av hva appen har sjekket.
 
-### 5.1 Styring (policy v2, planlagt)
+### 5.1 Styring (policy v2)
 
-Ikke implementert i gatewayen. Gatewayen svarer `ERROR UNSUPPORTED_TYPE` på `0x60` til dette er
-bygget. Utkast:
+Appen sender bare en nøkkel fra `data/control_catalog.json`, aldri rå CAN-bytes. Gatewayen har sin
+egen kompilerte kopi av katalogen (`dcx_control_catalog.c`, generert av `python3 -m dcxlab vectors`)
+og bedømmer forespørselen med policy v2 mot egne målinger av bussen.
 
 ```
 CONTROL_REQUEST (T→G)
-corr        u16
-control_id  u8[16]   ASCII, nullutfylt, nøkkel i data/control_catalog.json
-confirm     u32      økt-unik teller som appen øker for hver bekreftelse fra brukeren
+corr           u16
+confirm        u32   teller som appen øker for hver bekreftelse fra brukeren
+confirmations  u8    bit 0 = brukeren har bekreftet at bilen står ute (motorvarmer)
+id_len         u8    1–32
+control_id     u8[id_len]  printbar ASCII 0x21–0x7E, nøkkel i control_catalog.json
 
 CONTROL_RESULT (G→T)
-corr        u16
-status      u8       0 SENT, 1 POLICY_REJECTED, 2 PRECONDITION_FAILED, 3 WRONG_MODE, 4 BUS_ERROR
-readback    i32      siste verdi av katalogens readback-signal, skalert ×1000 (INT32_MIN = ukjent)
+corr           u16
+status         u8    0 SENT, 1 POLICY_REJECTED, 2 PRECONDITION_FAILED, 3 WRONG_MODE, 4 BUS_ERROR
+readback       i32   siste tillitsverdige verdi av katalogens readback-signal ×1000 (INT32_MIN = ukjent)
+msg            u8[]  UTF-8, norsk forklaring, for eksempel "forutsetning ikke oppfylt: vehicle_speed er ikke målt"
 ```
 
-Appen sender bare en nøkkel, aldri rå CAN-bytes. Gatewayen har sin egen kopi av de verifiserte
-bryter-meldingene og forutsetningene, og sjekker alt på nytt mot egne målinger av bussen før den
-sender. Meldinger i `0x700`–`0x7FF` kan aldri sendes som styring.
+Feil lengde, `id_len` utenfor 1–32 eller tegn utenfor 0x21–0x7E gir `ERROR INVALID_PAYLOAD`.
+
+Gatewayen sjekker i denne rekkefølgen og sender bare når alt er oppfylt:
+
+1. Gatewayen er i `DIAG_READ`. Ellers `WRONG_MODE`. Bare i `DIAG_READ` er HS-CAN i normal modus.
+2. Ingen annen styring eller diagnose pågår. Ellers `BUS_ERROR` «opptatt».
+3. `confirm` er større enn forrige godtatte verdi i økten. Hver verdi gjelder én gang, også når
+   forespørselen blir avvist. Telleren nullstilles ved ny `HELLO` og ny tilkobling.
+4. Policy v2 (`docs/sikkerhetspolicy.md`): katalog, metode, status, rammefakta, forutsetninger,
+   bekreftelse og 2 s mellom to sendinger av samme funksjon. Forutsetninger bedømmes bare fra
+   gatewayens egne bussmålinger som er yngre enn 1000 ms. Eldre verdier teller som «ikke målt».
+   Simulatorprofilen brukes bare når målet er simulatoren. Mot bil og benk brukes bilprofilen.
+5. Meldingen går på HS-CAN. MS-CAN er alltid listen-only i fastvaren, så styring der avvises.
+6. Mot bil og benk: bussen har hatt trafikk de siste 2 s. Ellers `BUS_ERROR`, og ingenting sendes.
+
+Status `PRECONDITION_FAILED` betyr at en eller flere forutsetninger ikke er oppfylt. Hver av dem står
+i `msg`, skilt med `; `. Alle andre avvisninger gir `POLICY_REJECTED`. Repetisjoner sendes med
+katalogens intervall. Bytter gatewayen modus underveis, avbrytes sendingen med `WRONG_MODE`
+«avbrutt: modus endret». `SENT` kommer etter siste repetisjon.
+
+Meldinger i `0x700`–`0x7FF`, 29-bit ID-er og meldinger over 8 byte kan aldri sendes som styring.
+Sjekken ligger både i policyen og rett før sending.
+
+Per i dag har ingen styrefunksjon en verifisert melding for bilen. Derfor avvises alt mot bilen.
 
 ## 6. STATUS-payload
 

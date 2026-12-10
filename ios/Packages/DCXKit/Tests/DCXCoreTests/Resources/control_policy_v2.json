@@ -20,7 +20,183 @@
   "confirmations": [],
   "allowed": true,
   "reason": "tillatt",
-  "failed": 0
+  "failed": 0,
+  "failed_reasons": []
+ },
+ {
+  "control": "eas_auto_access_on_park",
+  "target": "vehicle",
+  "state": {
+   "vehicle_speed": [
+    0.0,
+    "simulated"
+   ],
+   "gear_position": [
+    0,
+    "simulated"
+   ],
+   "epb_state": [
+    1,
+    "simulated"
+   ]
+  },
+  "confirmed": true,
+  "confirmations": [],
+  "allowed": false,
+  "reason": "automatikk sender via sin handling, ikke direkte",
+  "failed": 0,
+  "failed_reasons": []
+ },
+ {
+  "control": "eas_hold_at_speed",
+  "target": "vehicle",
+  "state": {
+   "vehicle_speed": [
+    0.0,
+    "simulated"
+   ],
+   "gear_position": [
+    0,
+    "simulated"
+   ],
+   "epb_state": [
+    1,
+    "simulated"
+   ]
+  },
+  "confirmed": true,
+  "confirmations": [],
+  "allowed": false,
+  "reason": "avvist i policy v2",
+  "failed": 0,
+  "failed_reasons": []
+ },
+ {
+  "control": "eas_level",
+  "target": "vehicle",
+  "state": {
+   "vehicle_speed": [
+    0.0,
+    "simulated"
+   ],
+   "gear_position": [
+    0,
+    "simulated"
+   ],
+   "epb_state": [
+    1,
+    "simulated"
+   ]
+  },
+  "confirmed": true,
+  "confirmations": [],
+  "allowed": false,
+  "reason": "metoden 'service_mode' er ikke implementert",
+  "failed": 0,
+  "failed_reasons": []
+ },
+ {
+  "control": "eas_level",
+  "target": "bench",
+  "state": {
+   "vehicle_speed": [
+    0.0,
+    "simulated"
+   ],
+   "gear_position": [
+    0,
+    "simulated"
+   ],
+   "epb_state": [
+    1,
+    "simulated"
+   ]
+  },
+  "confirmed": true,
+  "confirmations": [],
+  "allowed": false,
+  "reason": "metoden 'service_mode' er ikke implementert",
+  "failed": 0,
+  "failed_reasons": []
+ },
+ {
+  "control": "windows_global_open",
+  "target": "simulator",
+  "state": {
+   "gear_position": [
+    0,
+    "simulated"
+   ],
+   "epb_state": [
+    1,
+    "simulated"
+   ]
+  },
+  "confirmed": true,
+  "confirmations": [],
+  "allowed": false,
+  "reason": "forutsetning ikke oppfylt",
+  "failed": 1,
+  "failed_reasons": [
+   "vehicle_speed er ikke målt"
+  ]
+ },
+ {
+  "control": "eas_access",
+  "target": "simulator",
+  "state": {
+   "vehicle_speed": [
+    0.0,
+    "hypothesis"
+   ]
+  },
+  "confirmed": false,
+  "confirmations": [],
+  "allowed": false,
+  "reason": "forutsetning ikke oppfylt",
+  "failed": 1,
+  "failed_reasons": [
+   "vehicle_speed er ikke verifisert (hypothesis)"
+  ]
+ },
+ {
+  "control": "eas_access",
+  "target": "simulator",
+  "state": {
+   "vehicle_speed": [
+    0.3,
+    "probable"
+   ]
+  },
+  "confirmed": true,
+  "confirmations": [],
+  "allowed": true,
+  "reason": "tillatt",
+  "failed": 0,
+  "failed_reasons": []
+ },
+ {
+  "control": "ffbh_start",
+  "target": "simulator",
+  "state": {
+   "gear_position": [
+    0,
+    "simulated"
+   ],
+   "epb_state": [
+    1,
+    "simulated"
+   ]
+  },
+  "confirmed": true,
+  "confirmations": [],
+  "allowed": false,
+  "reason": "forutsetning ikke oppfylt",
+  "failed": 2,
+  "failed_reasons": [
+   "vehicle_speed er ikke målt",
+   "du må bekrefte at bilen står ute"
+  ]
  },
  {
   "control": "eas_access",
@@ -43,7 +219,10 @@
   "confirmations": [],
   "allowed": false,
   "reason": "forutsetning ikke oppfylt",
-  "failed": 1
+  "failed": 1,
+  "failed_reasons": [
+   "speed_zero er ikke oppfylt"
+  ]
  },
  {
   "control": "eas_access",
@@ -66,7 +245,8 @@
   "confirmations": [],
   "allowed": false,
   "reason": "mangler bekreftelse fra deg",
-  "failed": 0
+  "failed": 0,
+  "failed_reasons": []
  },
  {
   "control": "eas_access",
@@ -89,7 +269,8 @@
   "confirmations": [],
   "allowed": false,
   "reason": "status 'unrecorded' er for lav for vehicle",
-  "failed": 0
+  "failed": 0,
+  "failed_reasons": []
  },
  {
   "control": "eas_access",
@@ -112,7 +293,8 @@
   "confirmations": [],
   "allowed": false,
   "reason": "status 'unrecorded' er for lav for bench",
-  "failed": 0
+  "failed": 0,
+  "failed_reasons": []
  },
  {
   "control": "windows_global_close",
@@ -135,7 +317,8 @@
   "confirmations": [],
   "allowed": true,
   "reason": "tillatt",
-  "failed": 0
+  "failed": 0,
+  "failed_reasons": []
  },
  {
   "control": "interior_light_toggle",
@@ -158,7 +341,8 @@
   "confirmations": [],
   "allowed": true,
   "reason": "tillatt",
-  "failed": 0
+  "failed": 0,
+  "failed_reasons": []
  },
  {
   "control": "ffbh_start",
@@ -181,7 +365,10 @@
   "confirmations": [],
   "allowed": false,
   "reason": "forutsetning ikke oppfylt",
-  "failed": 1
+  "failed": 1,
+  "failed_reasons": [
+   "du må bekrefte at bilen står ute"
+  ]
  },
  {
   "control": "ffbh_start",
@@ -206,7 +393,8 @@
   ],
   "allowed": true,
   "reason": "tillatt",
-  "failed": 0
+  "failed": 0,
+  "failed_reasons": []
  },
  {
   "control": "ffbh_stop",
@@ -216,7 +404,8 @@
   "confirmations": [],
   "allowed": false,
   "reason": "metoden 'research' er ikke implementert",
-  "failed": 0
+  "failed": 0,
+  "failed_reasons": []
  },
  {
   "control": "eas_hold_at_speed",
@@ -239,7 +428,8 @@
   "confirmations": [],
   "allowed": false,
   "reason": "avvist i policy v2",
-  "failed": 0
+  "failed": 0,
+  "failed_reasons": []
  },
  {
   "control": "eas_auto_access_on_park",
@@ -262,7 +452,8 @@
   "confirmations": [],
   "allowed": false,
   "reason": "automatikk sender via sin handling, ikke direkte",
-  "failed": 0
+  "failed": 0,
+  "failed_reasons": []
  },
  {
   "control": "does_not_exist",
@@ -285,6 +476,7 @@
   "confirmations": [],
   "allowed": false,
   "reason": "ukjent styrefunksjon",
-  "failed": 0
+  "failed": 0,
+  "failed_reasons": []
  }
 ]

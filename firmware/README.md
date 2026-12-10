@@ -6,7 +6,7 @@ Fastvaren gjør ESP32-C6 til en BLE-gateway mellom iPhone-appen og bilens CAN-bu
 
 | Del | Status |
 |---|---|
-| `components/dcx_core` (protokoll, policy, ISO-TP, gateway-tilstandsmaskin, SHA-256/HMAC) | Implementert. Testet på vertsmaskin med clang, ASan og UBSan (211 sjekker). |
+| `components/dcx_core` (protokoll, policy v1 og v2, ISO-TP, styring, gateway-tilstandsmaskin, SHA-256/HMAC) | Implementert. Testet på vertsmaskin med clang, ASan og UBSan (509 sjekker). |
 | `main/` (TWAI, NimBLE, strøm, nøkler) | Bygger med ESP-IDF v6.1.1 for esp32c6, uten advarsler med `-Wall -Wextra -Werror -Wshadow`. Bilbygg og benkbygg (med deep sleep) er kompilert. **Ikke testet på maskinvare ennå.** |
 | Maskinvare | Se `hardware/README.md`. Kretsen er ikke laget. |
 
@@ -25,6 +25,10 @@ Fastvaren gjør ESP32-C6 til en BLE-gateway mellom iPhone-appen og bilens CAN-bu
   - kommunikasjonskontroll
   - ukjente tjenester
 - Mot bil er diagnose begrenset til HS-CAN (buss 0).
+- Styring (policy v2, `CONTROL_REQUEST`) bruker katalogen i `dcx_control_catalog.c`. Den genereres fra `data/*.json` med `python3 -m dcxlab vectors`. Appen sender bare en nøkkel, aldri CAN-bytes.
+- Gatewayen bedømmer forutsetninger bare med egne målinger fra bussen som er yngre enn 1 sekund. Hver bekreftelse fra appen gjelder én gang.
+- Styring sendes bare på HS-CAN. MS-CAN er alltid listen-only, og `can_bus_transmit()` godtar bare buss 0.
+- Ingen styrefunksjon har en verifisert melding for bilen ennå. Derfor avviser gatewayen all styring mot bilen.
 - Gatewayen sender ingenting hvis den ikke har sett trafikk på bussen de siste 2 sekundene. Da sover bilen trolig, og en sending kan vekke nettverket.
 - Autentisering skjer med HMAC-SHA256 over nonces og en PSK på 32 byte. Hver HELLO gir ett forsøk. Etter 5 feil stenges autentisering i 30 sekunder.
 - BLE krever kryptert link (LE Secure Connections med bonding) før skriving til RX-karakteristikken.

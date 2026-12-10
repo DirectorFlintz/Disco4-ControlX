@@ -136,15 +136,15 @@ esp_err_t can_bus_set_mode(dcx_mode_t mode)
     return err;
 }
 
-bool can_bus_transmit(uint8_t bus, uint32_t id, const uint8_t data[8])
+bool can_bus_transmit(uint8_t bus, uint32_t id, const uint8_t data[8], uint8_t dlc)
 {
     bus_t *b = &s_bus[0];
-    if (bus != 0 || s_mode != DCX_MODE_DIAG_READ || !b->node || b->listen_only || id > 0x7FF) return false;
+    if (bus != 0 || s_mode != DCX_MODE_DIAG_READ || !b->node || b->listen_only || id > 0x7FF || dlc > 8) return false;
     /* The driver keeps a pointer to the frame until transmission completes. */
     static uint8_t tx_buf[8];
     static twai_frame_t tx_frame;
     memcpy(tx_buf, data, sizeof tx_buf);
-    tx_frame = (twai_frame_t){.header.id = id, .header.ide = false, .buffer = tx_buf, .buffer_len = sizeof tx_buf};
+    tx_frame = (twai_frame_t){.header.id = id, .header.ide = false, .buffer = tx_buf, .buffer_len = dlc};
     if (twai_node_transmit(b->node, &tx_frame, 20) != ESP_OK) return false;
     return twai_node_transmit_wait_all_done(b->node, 50) == ESP_OK;
 }

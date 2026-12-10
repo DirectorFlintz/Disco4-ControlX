@@ -28,7 +28,24 @@ SIGNAL_TRUST = {
     Target.SIMULATOR: {"simulated", "verified", "probable"},
 }
 MIN_REPEAT_INTERVAL_S = 2.0
+# The gateway judges preconditions only from signals it has seen on the bus within this time.
+SIGNAL_MAX_AGE_S = 1.0
 SPEED_ZERO_KMH = 0.5
+# Precondition -> signal it is judged from, and the test (C: dcx_control.c precondition()).
+PRECONDITION_SIGNALS = {
+    "speed_zero": "vehicle_speed",
+    "gear_park": "gear_position",
+    "epb_applied": "epb_state",
+    "ignition_on": "ignition_state",
+    "engine_running": "engine_rpm",
+}
+PRECONDITION_TESTS = {
+    "speed_zero": lambda v: v <= SPEED_ZERO_KMH,
+    "gear_park": lambda v: int(v) == 0,
+    "epb_applied": lambda v: int(v) == 1,
+    "ignition_on": lambda v: int(v) >= 2,
+    "engine_running": lambda v: v > 400,
+}
 PARK_CONDITIONS = ("speed_zero", "gear_park", "epb_applied")
 
 
@@ -56,6 +73,21 @@ FRAME_FACTS = (
     ("counter_or_checksum", "ukjent om meldingen har teller eller sjekksum", "meldingen har teller eller sjekksum"),
     ("other_sender", "ukjent om en annen modul sender samme ID", "en annen modul sender samme ID"),
 )
+
+
+def signal_profile(target: Target) -> str:
+    """Which signal-catalog layouts the gateway decodes for a target."""
+    return "simulator" if target is Target.SIMULATOR else "vehicle"
+
+
+def control_frame(control_id: str, target: Target) -> dict | None:
+    control = controls().get(control_id) or {}
+    return control.get("simulator_frame" if target is Target.SIMULATOR else "vehicle_frame")
+
+
+def result_message(decision: ControlDecision) -> str:
+    """Text the gateway returns in CONTROL_RESULT (C: dcx_control_message)."""
+    return f"{decision.reason}: {'; '.join(decision.failed)}" if decision.failed else decision.reason
 
 
 def check_frame(frame: dict | None, real: bool = False) -> str | None:
@@ -96,15 +128,10 @@ def precondition(name: str, state: dict[str, tuple[float, str]], trusted: set[st
     """Returns None when satisfied, otherwise why not."""
     if name == "outdoors_confirmed":
         return None if "outdoors" in confirmations else "du må bekrefte at bilen står ute"
-    signal, test = {
-        "speed_zero": ("vehicle_speed", lambda v: v <= SPEED_ZERO_KMH),
-        "gear_park": ("gear_position", lambda v: int(v) == 0),
-        "epb_applied": ("epb_state", lambda v: int(v) == 1),
-        "ignition_on": ("ignition_state", lambda v: int(v) >= 2),
-        "engine_running": ("engine_rpm", lambda v: v > 400),
-    }.get(name, (None, None))
+    signal = PRECONDITION_SIGNALS.get(name)
     if signal is None:
         return f"ukjent forutsetning {name}"
+    test = PRECONDITION_TESTS[name]
     if signal not in state:
         return f"{signal} er ikke målt"
     value, verification = state[signal]
@@ -169,9 +196,4 @@ class AutoAccess:
             return fire
         if any(r == f"{n} er ikke oppfylt" for n, r in reasons.items()):
             self._armed = True
-        return False
-        if self.enabled and self._armed:
-            self._armed = False
-            self.log.append("tilgangshøyde utløst")
-            return True
         return False

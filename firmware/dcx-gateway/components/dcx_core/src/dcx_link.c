@@ -214,6 +214,35 @@ size_t dcx_encode_error(uint16_t code, const char *msg, uint8_t *out, size_t cap
     return 2 + n;
 }
 
+int dcx_decode_control_request(const uint8_t *p, size_t len, dcx_control_request_t *out)
+{
+    if (len < 8) return DCX_ERR_INVALID_PAYLOAD;
+    uint8_t n = p[7];
+    if (n < 1 || n > DCX_CONTROL_ID_MAX || len != 8u + n) return DCX_ERR_INVALID_PAYLOAD;
+    for (uint8_t i = 0; i < n; i++) {
+        if (p[8 + i] < 0x21 || p[8 + i] > 0x7E) return DCX_ERR_INVALID_PAYLOAD;
+    }
+    out->corr = dcx_get_u16(p);
+    out->confirm = dcx_get_u32(p + 2);
+    out->confirmations = p[6];
+    memcpy(out->control_id, p + 8, n);
+    out->control_id[n] = '\0';
+    return 0;
+}
+
+size_t dcx_encode_control_result(uint16_t corr, uint8_t status, int32_t readback, const char *msg, uint8_t *out,
+                                 size_t cap)
+{
+    if (cap < 7) return 0;
+    size_t n = msg ? strlen(msg) : 0;
+    if (n > cap - 7) n = cap - 7;
+    dcx_put_u16(out, corr);
+    out[2] = status;
+    dcx_put_u32(out + 3, (uint32_t)readback);
+    if (n) memcpy(out + 7, msg, n);
+    return 7 + n;
+}
+
 void dcx_auth_mac(const uint8_t *psk, size_t psk_len, const uint8_t cn[DCX_NONCE_LEN],
                   const uint8_t gn[DCX_NONCE_LEN], uint8_t mac[DCX_AUTH_MAC_LEN])
 {

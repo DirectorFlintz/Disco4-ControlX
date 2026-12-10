@@ -198,6 +198,26 @@ private let parked: [String: SignalReading] = [
             #expect(decision.allowed == (vector["allowed"] as? Bool), "\(id) \(target)")
             #expect(decision.reason == (vector["reason"] as? String), "\(id) \(target)")
             #expect(decision.failed.count == (vector["failed"] as? Int), "\(id) \(target)")
+            #expect(decision.failed == (vector["failed_reasons"] as? [String]), "\(id) \(target)")
+        }
+    }
+}
+
+@Suite struct SignalDecodeVectorTests {
+    @Test func `decodes like the Python reference and the gateway`() throws {
+        let url = try #require(Bundle.module.url(forResource: "signal_decode", withExtension: "json", subdirectory: "Resources"))
+        let vectors = try #require(try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [[String: Any]])
+        #expect(vectors.count >= 40)
+        for vector in vectors {
+            let layoutObject = try #require(vector["layout"])
+            let layout = try JSONDecoder().decode(SignalLayout.self,
+                                                  from: try JSONSerialization.data(withJSONObject: layoutObject))
+            let hex = try #require(vector["data"] as? String)
+            let data = try #require([UInt8](hex: hex))
+            let want = (vector["value"] as? NSNumber)?.doubleValue
+            let got = layout.decode(data)
+            #expect((got == nil) == (want == nil), "\(vector)")
+            if let got, let want { #expect(abs(got - want) < 1e-9, "\(vector)") }
         }
     }
 }

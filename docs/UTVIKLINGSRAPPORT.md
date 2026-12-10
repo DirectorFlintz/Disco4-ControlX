@@ -12,9 +12,9 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 
 | Del | Status | Testet |
 |---|---|---|
-| iPhone-app (SwiftUI, iOS 18+) | Alle hovedvisninger virker mot innebygd simulator, også status og styring | Bygget i Xcode 27.2 og kjørt i iOS-simulatoren (iPhone 18 Pro). 65 enhetstester i DCXKit |
-| ESP32-C6-gateway (fastvare) | Hele fastvaren bygger med ESP-IDF v6.1.1 uten advarsler | 211 sjekker i C-kjernen (clang, ASan, UBSan, `-Werror`). Ikke testet på maskinvare |
-| Forskningslab (Python) | Virtuell buss, simulerte ECU-er, emulator, analyse, signalsøk, fuzzing og AI | 94 tester |
+| iPhone-app (SwiftUI, iOS 18+) | Alle hovedvisninger virker mot innebygd simulator, også status og styring | Bygget i Xcode 27.2 og kjørt i iOS-simulatoren (iPhone 18 Pro). 66 enhetstester i DCXKit |
+| ESP32-C6-gateway (fastvare) | Hele fastvaren bygger med ESP-IDF v6.1.1 uten advarsler | 509 sjekker i C-kjernen (clang, ASan, UBSan, `-Werror`), også policy v2 og styring. Ikke testet på maskinvare |
+| Forskningslab (Python) | Virtuell buss, simulerte ECU-er, emulator, analyse, signalsøk, fuzzing og AI | 101 tester |
 
 **Ingen data er verifisert på bilen.** Alt som gjelder bilen spesifikt, er merket *Sannsynlig* eller *Hypotese* til eksperimentene EXP-001 og EXP-002 er gjennomført.
 
@@ -125,7 +125,8 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 
 - `data/signal_catalog.json`: 33 signaler i 8 systemer (drivlinje, elektrisk, bremser, dører, vinduer, lys, luftfjæring, klima og varmer). Hvert signal har en simulatorprofil (syntetisk) og en bilprofil som er tom til signalet er verifisert.
 - `data/control_catalog.json`: 10 styrefunksjoner og 5 avviste funksjoner. Ingen har melding for bilen ennå.
-- Policy v2 i Python (`control_policy.py`) og Swift (`ControlPolicy.swift`), med felles testvektorer.
+- Policy v2 i Python (`control_policy.py`), Swift (`ControlPolicy.swift`) og C-gatewayen (`dcx_control.c`), med felles testvektorer for policy, rammesjekk og signaldekoding.
+- DCX Link `CONTROL_REQUEST`/`CONTROL_RESULT` (0x60/0x61) i Python-emulatoren, C-gatewayen og Swift-kodeken. Gatewayen har en generert kopi av katalogen og sjekker alt på nytt med egne bussmålinger.
 - Signalsøk med markører (`discover.py`, `SignalDiscovery.swift`, kommando `dcxlab discover`).
 - Simulatoren kringkaster statusrammer direkte fra katalogen, og reagerer på syntetiske bryter-meldinger med egne fartsgrenser.
 - Forskningsrapport 03 (`docs/research/03-signaler-og-styring.md`, `signal_findings.json`): 103 funn. Ingen offentlige D4-ID-er. ID-er fra søskenbiler ligger som `vehicle_candidates` i signalkatalogen, alltid som hypoteser. D4-fartsgrensene for luftfjæringen er dokumentert og brukt i simulatoren.
@@ -149,9 +150,9 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 
 | Suite | Resultat | Kommando |
 |---|---|---|
-| Python-lab | 94 tester OK | `cd lab && python3 -m unittest discover -s tests` |
-| C-kjerne (ASan/UBSan) | 211 sjekker, 0 feil | `make -C firmware/host-tests` |
-| DCXKit | 65 tester OK (53 + 12) | `cd ios/Packages/DCXKit && swift test` |
+| Python-lab | 101 tester OK | `cd lab && python3 -m unittest discover -s tests` |
+| C-kjerne (ASan/UBSan) | 509 sjekker, 0 feil | `make -C firmware/host-tests` |
+| DCXKit | 66 tester OK (54 + 12) | `cd ios/Packages/DCXKit && swift test` |
 | iOS-app | BUILD SUCCEEDED | `xcodebuild … -scheme DiscoveryControlX` |
 | ESP32-C6-fastvare | Bygger med ESP-IDF v6.1.1, 0 advarsler med `-Wextra -Werror`. Bilbygg og benkbygg med deep sleep | `idf.py build` i `firmware/dcx-gateway` |
 | Manuell test i simulator | Oversikt, Live, Diagnose, Mekaniker, ECU-utforsker og Status og styring virker mot simulert bil. Innvendig lys ble slått på fra appen og lest tilbake. Automatisk tilgangshøyde utløste én gang da simulatorbilen parkerte etter kjøring | Skjermbilder i `docs/` |
@@ -164,7 +165,7 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 - Feil nøkkel og gjentatt AUTH blir avvist.
 - Gatewayen faller tilbake til PASSIVE ved frakobling.
 - AI-svar som foreslår `31 01 FF 00` blir merket med L3.
-- Policy v2-vektorene er like i Python og Swift. Ingen styrefunksjon slipper gjennom mot bilen uten verifisert opptak og verifiserte signaler. Diagnose-ID-er (0x700–0x7FF) kan aldri sendes som styring.
+- Policy v2-vektorene er like i Python, C og Swift. Gatewayen sender ingen styring mot bilen, og ikke med gamle målinger, gjenbrukt bekreftelse eller feil modus. Ingen styrefunksjon slipper gjennom mot bilen uten verifisert opptak og verifiserte signaler. Diagnose-ID-er (0x700–0x7FF) kan aldri sendes som styring.
 - Simulert bil nekter tilgangshøyde i fart, slik som den ekte.
 
 **Ikke testet:**
@@ -267,7 +268,7 @@ IIDTool er brukt som funksjonell inspirasjon. DCX kopierer ingen protokoll eller
 5. **Sett opp gatewayen på benk** mot CANable og simulator. Mål listen-only, autentisering og hvilestrøm. Lag slcan-broen mellom `dcxlab` og CANable.
 6. **Verifiser diagnose-ID-er** med 22 F1xx. Flytt hver ID fra *Sannsynlig* til *Verifisert* i ECU-matrisen bare med lagret logg.
 7. **Produsentdata (L2):** Finn DID-er for DPF-sot og luftfjæringshøyde ved å logge IIDTool passivt, hvis du har tilgang til IIDTool.
-8. **Ta opp bryter-meldinger (EXP-004, EXP-005)** og bygg `CONTROL_REQUEST` i gatewayen. Test sending på benk før noe sendes til bilen.
+8. **Ta opp bryter-meldinger (EXP-004, EXP-005).** `CONTROL_REQUEST` finnes i gatewayen. Test sending på benk før noe sendes til bilen.
 9. **Prototype av kretskort (rev A)** etter benkmålinger.
 10. **TestFlight-bygg** når BLE er verifisert mot ekte maskinvare.
 

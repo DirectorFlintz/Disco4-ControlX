@@ -60,6 +60,7 @@ public enum MessageType: UInt8, Sendable, CaseIterable {
     case diagRequest = 0x30, diagResponse = 0x31
     case status = 0x40
     case logSyncRequest = 0x50, logChunk = 0x51, logSyncDone = 0x52
+    case controlRequest = 0x60, controlResult = 0x61
     case ack = 0x7E, error = 0x7F
 }
 

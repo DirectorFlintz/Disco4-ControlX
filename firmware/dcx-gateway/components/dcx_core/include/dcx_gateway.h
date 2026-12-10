@@ -5,7 +5,9 @@
  * Safety rules enforced here, before any CAN transmission:
  *   - nothing is transmitted unless the client is authenticated and the mode is DIAG_READ;
  *   - every request passes dcx_policy_evaluate() with the build's target (vehicle by default);
- *   - on the vehicle target, diagnostics run only on bus 0 (HS-CAN) and only while the bus is awake.
+ *   - on the vehicle target, diagnostics run only on bus 0 (HS-CAN) and only while the bus is awake;
+ *   - a CONTROL_REQUEST carries only a catalog key; dcx_control_evaluate() (policy v2) judges it against the
+ *     compiled-in catalog and the gateway's own fresh bus measurements, then the gateway builds the frame.
  */
 #pragma once
 
@@ -13,6 +15,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "dcx_control.h"
 #include "dcx_isotp.h"
 #include "dcx_link.h"
 #include "dcx_policy.h"
@@ -34,7 +37,7 @@ extern "C" {
 
 typedef struct {
     void (*send)(void *ctx, const uint8_t *raw, size_t len); /* one encoded frame to the phone */
-    bool (*can_tx)(void *ctx, uint8_t bus, uint32_t id, const uint8_t data[8]);
+    bool (*can_tx)(void *ctx, uint8_t bus, uint32_t id, const uint8_t data[8], uint8_t dlc);
     bool (*apply_mode)(void *ctx, dcx_mode_t mode); /* CAN controller: listen-only unless DIAG_READ */
     void (*random)(void *ctx, uint8_t *out, size_t n);
     uint32_t (*now_ms)(void *ctx);
@@ -89,6 +92,18 @@ typedef struct {
     bool diag_active;
     uint16_t diag_corr;
     uint8_t diag_bus;
+
+    /* policy v2: latest decoded value of each catalog signal, measured by this gateway */
+    dcx_signal_value_t sig[DCX_SIGNAL_COUNT];
+    uint32_t sig_at_ms[DCX_SIGNAL_COUNT];
+    uint32_t last_confirm; /* highest confirmation counter accepted this session */
+    dcx_control_last_t ctl_last[DCX_CONTROL_COUNT];
+    bool ctl_active;
+    uint16_t ctl_corr;
+    size_t ctl_index;
+    const dcx_control_frame_t *ctl_frame;
+    uint8_t ctl_left;
+    uint32_t ctl_next_ms;
 
     dcx_log_t log;
 } dcx_gateway_t;

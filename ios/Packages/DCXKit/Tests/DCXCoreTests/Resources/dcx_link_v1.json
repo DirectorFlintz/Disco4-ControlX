@@ -160,6 +160,30 @@
      "data": "021001"
     }
    ]
+  },
+  {
+   "kind": "control_request",
+   "encoded": "01027011010001176561735f6175746f5f6163636573735f6f6e5f7061726b",
+   "corr": 513,
+   "confirm": 70000,
+   "confirmations": 1,
+   "control_id": "eas_auto_access_on_park"
+  },
+  {
+   "kind": "control_result",
+   "encoded": "010200e803000073656e6474",
+   "corr": 513,
+   "status": 0,
+   "readback": 1000,
+   "message": "sendt"
+  },
+  {
+   "kind": "control_result",
+   "encoded": "07000200000080666f7275747365746e696e6720696b6b65206f707066796c743a2076656869636c655f737065656420657220696b6b65206dc3a56c74",
+   "corr": 7,
+   "status": 2,
+   "readback": -2147483648,
+   "message": "forutsetning ikke oppfylt: vehicle_speed er ikke m\u00e5lt"
   }
  ]
 }

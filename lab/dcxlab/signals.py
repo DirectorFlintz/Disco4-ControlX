@@ -119,7 +119,11 @@ class StatusTracker:
         v = self.values.get(signal_id)
         return v[0] if v else None
 
-    def state(self) -> dict[str, tuple[float, str]]:
-        """id -> (value, verification) for control preconditions."""
+    def state(self, now: float | None = None, max_age: float | None = None) -> dict[str, tuple[float, str]]:
+        """id -> (value, verification) for control preconditions.
+
+        With now and max_age, values older than max_age seconds are left out (treated as not measured).
+        """
         cat = catalog()
-        return {sid: (v, cat[sid].verification(self.profile)) for sid, (v, _t) in self.values.items()}
+        return {sid: (v, cat[sid].verification(self.profile)) for sid, (v, t) in self.values.items()
+                if now is None or max_age is None or now - t <= max_age}

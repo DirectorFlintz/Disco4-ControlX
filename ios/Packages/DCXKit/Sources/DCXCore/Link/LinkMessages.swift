@@ -18,6 +18,8 @@ public struct GatewayCapabilities: OptionSet, Sendable, Hashable {
     public static let batteryMonitor = Self(rawValue: 1 << 3)
     public static let dualBus = Self(rawValue: 1 << 4)
     public static let simulator = Self(rawValue: 1 << 5)
+    /// The gateway runs policy v2 controls (CONTROL_REQUEST / CONTROL_RESULT).
+    public static let control = Self(rawValue: 1 << 6)
 }
 
 public enum LinkAuth {
@@ -158,6 +160,98 @@ public struct DiagResponsePayload: Equatable, Sendable {
         status = try r.u8()
         rxID = try r.le(UInt32.self)
         response = r.rest()
+    }
+}
+
+public enum ControlStatus: UInt8, Sendable {
+    case sent = 0, policyRejected = 1, preconditionFailed = 2, wrongMode = 3, busError = 4
+}
+
+/// CONTROL_REQUEST: the app sends a catalog key, never CAN bytes. The gateway judges it with its own
+/// compiled-in catalog and bus measurements (policy v2, `spec/dcx-link-v1.md` §5.1).
+public struct ControlRequestPayload: Equatable, Sendable {
+    public static let maxIDLength = 32
+
+    public var correlation: UInt16
+    /// Per-session counter the app raises each time the owner confirms. The gateway accepts each value once.
+    public var confirm: UInt32
+    public var confirmations: Confirmations
+    public var controlID: String
+
+    public struct Confirmations: OptionSet, Sendable, Hashable {
+        public let rawValue: UInt8
+        public init(rawValue: UInt8) { self.rawValue = rawValue }
+        public static let outdoors = Self(rawValue: 1 << 0)
+    }
+
+    public init(correlation: UInt16, confirm: UInt32, confirmations: Confirmations = [], controlID: String) {
+        self.correlation = correlation
+        self.confirm = confirm
+        self.confirmations = confirmations
+        self.controlID = controlID
+    }
+
+    public func encoded() throws(LinkError) -> [UInt8] {
+        let id = Array(controlID.utf8)
+        guard (1...Self.maxIDLength).contains(id.count), id.allSatisfy({ (0x21...0x7E).contains($0) }) else {
+            throw LinkError(.invalidPayload, "control_id length")
+        }
+        var out: [UInt8] = []
+        out.appendLE(correlation)
+        out.appendLE(confirm)
+        out.append(confirmations.rawValue)
+        out.append(UInt8(id.count))
+        return out + id
+    }
+
+    public init(decoding p: [UInt8]) throws(LinkError) {
+        var r = ByteReader(p)
+        correlation = try r.le(UInt16.self)
+        confirm = try r.le(UInt32.self)
+        confirmations = Confirmations(rawValue: try r.u8())
+        let count = Int(try r.u8())
+        let id = try r.take(count)
+        guard (1...Self.maxIDLength).contains(count), r.remaining == 0,
+              id.allSatisfy({ (0x21...0x7E).contains($0) }) else {
+            throw LinkError(.invalidPayload, "CONTROL_REQUEST length")
+        }
+        controlID = String(decoding: id, as: UTF8.self)
+    }
+}
+
+public struct ControlResultPayload: Equatable, Sendable {
+    public static let readbackUnknown = Int32.min
+
+    public var correlation: UInt16
+    public var status: UInt8
+    /// Last trusted value of the control's readback signal x1000, or `readbackUnknown`.
+    public var readback: Int32
+    public var message: String
+
+    public init(correlation: UInt16, status: ControlStatus, readback: Int32 = readbackUnknown, message: String) {
+        self.correlation = correlation
+        self.status = status.rawValue
+        self.readback = readback
+        self.message = message
+    }
+
+    public var controlStatus: ControlStatus? { ControlStatus(rawValue: status) }
+    public var readbackValue: Double? { readback == Self.readbackUnknown ? nil : Double(readback) / 1000 }
+
+    public func encoded() -> [UInt8] {
+        var out: [UInt8] = []
+        out.appendLE(correlation)
+        out.append(status)
+        out.appendLE(UInt32(bitPattern: readback))
+        return out + Array(message.utf8)
+    }
+
+    public init(decoding p: [UInt8]) throws(LinkError) {
+        var r = ByteReader(p)
+        correlation = try r.le(UInt16.self)
+        status = try r.u8()
+        readback = Int32(bitPattern: try r.le(UInt32.self))
+        message = String(decoding: r.rest(), as: UTF8.self)
     }
 }
 

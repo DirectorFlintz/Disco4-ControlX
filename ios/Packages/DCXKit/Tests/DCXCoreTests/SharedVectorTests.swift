@@ -89,6 +89,21 @@ private func hex(_ any: Any?) throws -> [UInt8] {
                     #expect(record.data == (try hex(want["data"])))
                 }
                 #expect(CANRecord.encodeBatch(records) == encoded)
+            case "control_request":
+                let request = try ControlRequestPayload(decoding: encoded)
+                #expect(request.correlation == UInt16(vector["corr"] as! Int))
+                #expect(request.confirm == UInt32(vector["confirm"] as! Int))
+                #expect(request.confirmations.rawValue == UInt8(vector["confirmations"] as! Int))
+                #expect(request.controlID == vector["control_id"] as? String)
+                #expect(try request.encoded() == encoded)
+                #expect(throws: LinkError.self) { try ControlRequestPayload(decoding: Array(encoded.dropLast())) }
+            case "control_result":
+                let result = try ControlResultPayload(decoding: encoded)
+                #expect(result.correlation == UInt16(vector["corr"] as! Int))
+                #expect(result.status == UInt8(vector["status"] as! Int))
+                #expect(result.readback == Int32(vector["readback"] as! Int))
+                #expect(result.message == vector["message"] as? String)
+                #expect(result.encoded() == encoded)
             default:
                 Issue.record("unknown payload kind")
             }
