@@ -127,6 +127,7 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 - `data/control_catalog.json`: 10 styrefunksjoner og 5 avviste funksjoner. Ingen har melding for bilen ennå.
 - Policy v2 i Python (`control_policy.py`), Swift (`ControlPolicy.swift`) og C-gatewayen (`dcx_control.c`), med felles testvektorer for policy, rammesjekk og signaldekoding.
 - DCX Link `CONTROL_REQUEST`/`CONTROL_RESULT` (0x60/0x61) i Python-emulatoren, C-gatewayen og Swift-kodeken. Gatewayen har en generert kopi av katalogen og sjekker alt på nytt med egne bussmålinger.
+- slcan-bro mot CANable (`dcxlab/slcan.py`, `dcxlab bench`): labbens eneste vei til en ekte buss. Listen-only som standard, TX bare med `--bench-ack`, bare 11-bit rammer, isolert fra gateway- og bil-policyen. For benk, aldri bil.
 - Signalsøk med markører (`discover.py`, `SignalDiscovery.swift`, kommando `dcxlab discover`).
 - Simulatoren kringkaster statusrammer direkte fra katalogen, og reagerer på syntetiske bryter-meldinger med egne fartsgrenser.
 - Forskningsrapport 03 (`docs/research/03-signaler-og-styring.md`, `signal_findings.json`): 103 funn. Ingen offentlige D4-ID-er. ID-er fra søskenbiler ligger som `vehicle_candidates` i signalkatalogen, alltid som hypoteser. D4-fartsgrensene for luftfjæringen er dokumentert og brukt i simulatoren.
@@ -150,7 +151,7 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 
 | Suite | Resultat | Kommando |
 |---|---|---|
-| Python-lab | 101 tester OK | `cd lab && python3 -m unittest discover -s tests` |
+| Python-lab | 109 tester OK | `cd lab && python3 -m unittest discover -s tests` |
 | C-kjerne (ASan/UBSan) | 509 sjekker, 0 feil | `make -C firmware/host-tests` |
 | DCXKit | 66 tester OK (54 + 12) | `cd ios/Packages/DCXKit && swift test` |
 | iOS-app | BUILD SUCCEEDED | `xcodebuild … -scheme DiscoveryControlX` |
@@ -265,7 +266,7 @@ IIDTool er brukt som funksjonell inspirasjon. DCX kopierer ingen protokoll eller
 2. **Kjør EXP-001 med CANable eller adapter i monitor-modus.** Dette avklarer om OBD-kontakten gir rå trafikk.
 3. **Kjør EXP-003 med gatewayen** når den er testet på benk. Finn statussignalene med «Finn signal» og bekreft dem i et nytt opptak.
 4. **Flash fastvaren på et ESP32-C6-kort.** Test oppstart, BLE-sammenkobling og autentisering fra appen. ESP-IDF v6.1.1 er installert, og fastvaren bygger.
-5. **Sett opp gatewayen på benk** mot CANable og simulator. Mål listen-only, autentisering og hvilestrøm. Lag slcan-broen mellom `dcxlab` og CANable.
+5. **Sett opp gatewayen på benk** mot CANable og simulator. Mål listen-only, autentisering og hvilestrøm. slcan-broen (`dcxlab bench`) er laget; mål den mot CANable på benk.
 6. **Verifiser diagnose-ID-er** med 22 F1xx. Flytt hver ID fra *Sannsynlig* til *Verifisert* i ECU-matrisen bare med lagret logg.
 7. **Produsentdata (L2):** Finn DID-er for DPF-sot og luftfjæringshøyde ved å logge IIDTool passivt, hvis du har tilgang til IIDTool.
 8. **Ta opp bryter-meldinger (EXP-004, EXP-005).** `CONTROL_REQUEST` finnes i gatewayen. Test sending på benk før noe sendes til bilen.
@@ -280,6 +281,8 @@ IIDTool er brukt som funksjonell inspirasjon. DCX kopierer ingen protokoll eller
 cd lab && python3 -m dcxlab demo
 cd lab && python3 -m dcxlab serve          # deretter Mer → Tilkobling → «Gateway-emulator (TCP)» i appen
 cd lab && python3 -m dcxlab ask "Hva betyr P2002?"
+cd lab && python3 -m dcxlab bench /dev/tty.usbmodem1411                 # lytt på benk-buss (CANable, listen-only)
+cd lab && python3 -m dcxlab bench /dev/tty.usbmodem1411 --uds 7E0 7E8 2EF1900102 --bench-ack  # skriv på benk
 make -C firmware/host-tests
 open ios/DiscoveryControlX.xcodeproj
 ```

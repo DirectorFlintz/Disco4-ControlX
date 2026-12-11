@@ -61,6 +61,12 @@ i en bil, så den håndhever alltid bil-policyen. Testbenk-firmware bygges med e
 (`CONFIG_DCX_BENCH_BUILD`) og nekter å starte hvis den ser trafikk som ligner en bil
 (mer enn 20 ulike CAN-ID-er i løpet av 2 s).
 
+Labben kan koble seg til ekte maskinvare på benk med en CANable over slcan
+(`dcxlab/slcan.py`, kommandoen `python3 -m dcxlab bench`). Det er den eneste koden i labben
+som rører en fysisk buss. Broen er isolert fra gateway- og bil-policyen, åpner i listen-only
+som standard, og nekter å sende (`PermissionError`) til du gir `--bench-ack`. Da skriver den en
+tydelig advarsel. Den sender bare 11-bit standardrammer på maks 8 byte. Koble den aldri til en bil.
+
 ## Policy v2: styring av komfortfunksjoner
 
 Eieren ønsker å styre luftfjæringshøyde, vinduer, lys og motorvarmer fra appen. Policy v2 tillater

@@ -66,6 +66,53 @@ def cmd_fuzz(args) -> int:
     return 0 if ok else 1
 
 
+def cmd_bench(args) -> int:
+    """slcan bridge to a real CANable on the bench. Listen-only unless --uds + --bench-ack."""
+    from . import uds
+    from .diag_client import DiagClient
+    from .slcan import SlcanBus, open_serial
+
+    if args.uds and not args.bench_ack:
+        print("TX mot ekte modul krever --bench-ack (bekreft at CANable er på benk, ikke bil).",
+              file=sys.stderr)
+        return 2
+    listen = not args.uds
+    bus = SlcanBus(open_serial(args.port), bitrate=args.bitrate, listen_only=listen)
+    bus.open()
+    try:
+        if listen:
+            print(f"Listen-only på {args.port} @ {args.bitrate} bit/s i {args.seconds:g} s. "
+                  f"CANable sender ingenting. Ctrl-C for å stoppe.")
+
+            class Printer:
+                name = "printer"
+
+                def on_frame(self, frame, _bus) -> None:
+                    print(frame.to_candump())
+
+                def tick(self, _now, _bus) -> None:
+                    pass
+
+            bus.attach(Printer())
+            bus.run(args.seconds)
+            print(f"{len(bus.log)} rammer sett.")
+            return 0
+        print("!! BENK-TX AKTIV: CANable sender på bussen. Aldri koble denne til en bil. !!")
+        tx = int(args.uds[0], 16)
+        rx = int(args.uds[1], 16)
+        payload = bytes.fromhex(args.uds[2].replace(" ", ""))
+        r = DiagClient().request(bus, tx, rx, payload, timeout=args.timeout)
+        if not r.ok or r.response is None:
+            print(f"ingen svar / feil: {r.error}")
+            return 1
+        print(f"RX 0x{r.rx_id:X}: {r.response.hex().upper()}")
+        if uds.is_negative(r.response):
+            print("  negativ respons:", uds.describe_negative(r.response))
+        return 0
+    finally:
+        bus.close()
+
+
 def cmd_analyze(args) -> int:
     from . import analysis
     from .can import load_log
@@ -149,6 +196,16 @@ def main(argv=None) -> int:
     p.add_argument("--seconds", type=float, default=10)
     p.add_argument("--out", default="sim_capture.log")
     p.set_defaults(fn=cmd_capture)
+    p = sub.add_parser("bench", help="slcan-bro mot CANable på benk (ekte maskinvare)")
+    p.add_argument("port", help="serieport, f.eks. /dev/tty.usbmodem1411")
+    p.add_argument("--bitrate", type=int, default=500000, help="500000 = HS-CAN, 125000 = MS-CAN")
+    p.add_argument("--seconds", type=float, default=10, help="varighet for listen-only dump")
+    p.add_argument("--uds", nargs=3, metavar=("TXID", "RXID", "HEX"),
+                   help="send én forespørsel og vis svaret, f.eks. --uds 7E0 7E8 2EF1900102")
+    p.add_argument("--timeout", type=float, default=1.0)
+    p.add_argument("--bench-ack", action="store_true", dest="bench_ack",
+                   help="bekreft at CANable er på benk, ikke bil (kreves for TX)")
+    p.set_defaults(fn=cmd_bench)
     p = sub.add_parser("discover", help="finn CAN-biter som endrer seg ved markerte handlinger")
     p.add_argument("log")
     p.add_argument("--markers", required=True, help="tidspunkter (s) for handlingene, kommaseparert")
