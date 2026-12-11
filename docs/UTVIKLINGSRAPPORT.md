@@ -52,7 +52,7 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 | Visning | Innhold |
 |---|---|
 | Oversikt | Tilkoblingsstatus, VIN, nøkkeltall, siste feilkoder, simulatorbanner |
-| Live | Grafer (Swift Charts) per PID, PID-velger, «Finn støttede PID-er», verifiseringsmerke per verdi |
+| Live | Grafer (Swift Charts) per PID, PID-velger, «Finn støttede PID-er», verifiseringsmerke per verdi. Live-opptak med logger (lagret på disk), CSV-eksport via deling og favorittsett av PID-er, etter mønster fra IIDControl. Les-bare: opptak lagrer kun verdier som alt er lest |
 | Diagnose | Leser feilkoder fra alle moduler, grupperer per modul og dekoder statusbiter. Viser også kommunikasjonslogg og policy. Sletting er blokkert |
 | AI-mekaniker | Funn med bevis, neste steg, kilder og usikkerhet. Lokal kunnskapsbase og valgfri Claude-forklaring. VIN deles ikke som standard |
 | ECU-utforsker | 39 moduler, busser og policybeslutning per modul. Identifikasjon (22 F1xx) bare der policyen tillater det |
@@ -249,6 +249,7 @@ IIDTool er brukt som funksjonell inspirasjon. DCX kopierer ingen protokoll eller
 |---|---|
 | Feilkoder alle systemer | Implementert. Lesing fra alle moduler som svarer. Sletting er blokkert |
 | Live data | Implementert for standard PID-er. Produsentdata er under forskning (L2-lesing) |
+| Sanntidslogging av live-data, favorittsett, e-post/CSV-eksport | Implementert som les-bare: live-opptak med logger på disk, CSV-eksport via deling, favorittsett av PID-er. Opptak lagrer kun alt-leste verdier |
 | ECU-info | Implementert (22 F1xx) bare på verifiserte adresser |
 | EAS-høyde, kalibrering og servicemodus | Bare dokumentasjon (L3/L4). Høydevalg som bilens egen bryter (hev, senk, tilgang) planlegges med policy v2 |
 | Status for dører, vinduer, lys og luftfjæring | Skjerm og signalsøk implementert. Bilsignalene må finnes med EXP-003 |

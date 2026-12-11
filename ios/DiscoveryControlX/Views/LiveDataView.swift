@@ -6,12 +6,16 @@ import SwiftUI
 struct LiveDataView: View {
     @Environment(AppModel.self) private var model
     @State private var showPicker = false
+    @State private var showLogs = false
+    @State private var pendingStop = false
+    @State private var stopName = ""
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 LazyVStack(spacing: 12) {
                     if !model.isReady { NotConnectedCard() }
+                    if model.recording { RecordingBanner(count: model.recordCount) }
                     ForEach(model.livePIDs, id: \.self) { pid in
                         PIDChartCard(pid: pid)
                     }
@@ -28,7 +32,17 @@ struct LiveDataView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("PID-er", systemImage: "list.bullet") { showPicker = true }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Logger", systemImage: "waveform.path") { showLogs = true }
+                }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button {
+                        if model.recording { stopName = ""; pendingStop = true } else { model.startRecording() }
+                    } label: {
+                        Image(systemName: model.recording ? "stop.circle.fill" : "record.circle")
+                    }
+                    .tint(model.recording ? .red : Theme.accent)
+                    .disabled(!model.isReady)
                     Button(model.liveRunning ? "Stopp" : "Start", systemImage: model.liveRunning ? "pause.fill" : "play.fill") {
                         if model.liveRunning { model.stopLive() } else { model.startLive() }
                     }
@@ -36,6 +50,15 @@ struct LiveDataView: View {
                 }
             }
             .sheet(isPresented: $showPicker) { PIDPickerView() }
+            .sheet(isPresented: $showLogs) { LiveLogsView() }
+            .alert("Lagre opptak", isPresented: $pendingStop) {
+                TextField("Navn (valgfritt)", text: $stopName)
+                Button("Lagre") { model.stopRecording(name: stopName); stopName = "" }
+                Button("Forkast opptak", role: .destructive) { model.cancelRecording(); stopName = "" }
+                Button("Fortsett opptak", role: .cancel) {}
+            } message: {
+                Text("\(model.recordCount) målinger tatt opp.")
+            }
         }
     }
 
@@ -56,6 +79,21 @@ struct LiveDataView: View {
                 Text("Syntetiske produsent-DID-er i simulatoren. De finnes ikke nødvendigvis på bilen.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+struct RecordingBanner: View {
+    let count: Int
+
+    var body: some View {
+        Card {
+            HStack(spacing: 10) {
+                Image(systemName: "record.circle.fill").foregroundStyle(.red).symbolEffect(.pulse)
+                Text("Tar opp").font(.subheadline.weight(.semibold))
+                Spacer()
+                Text("\(count) målinger").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
             }
         }
     }
@@ -110,6 +148,8 @@ struct PIDChartCard: View {
 struct PIDPickerView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @State private var showSaveFavorite = false
+    @State private var favoriteName = ""
 
     var body: some View {
         NavigationStack {
@@ -121,6 +161,28 @@ struct PIDPickerView: View {
                     .disabled(!model.isReady)
                 } footer: {
                     Text("Leser støttebitmapene fra ECM. Ren lesing, tillatt på nivå L1.")
+                }
+                Section("Favorittsett") {
+                    ForEach(model.favorites) { fav in
+                        Button {
+                            model.applyFavorite(fav)
+                            dismiss()
+                        } label: {
+                            HStack {
+                                Text(fav.name).foregroundStyle(.primary)
+                                Spacer()
+                                Text("\(fav.pids.count) PID-er").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .onDelete { indexes in
+                        for i in indexes { model.deleteFavorite(model.favorites[i]) }
+                    }
+                    Button("Lagre nåværende utvalg som favoritt", systemImage: "star") {
+                        favoriteName = ""
+                        showSaveFavorite = true
+                    }
+                    .disabled(model.livePIDs.isEmpty)
                 }
                 Section("Standard PID-er") {
                     ForEach(model.catalog.sorted) { definition in
@@ -152,6 +214,13 @@ struct PIDPickerView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Ferdig") { dismiss() } }
+            }
+            .alert("Nytt favorittsett", isPresented: $showSaveFavorite) {
+                TextField("Navn", text: $favoriteName)
+                Button("Lagre") { model.saveFavorite(name: favoriteName) }
+                Button("Avbryt", role: .cancel) {}
+            } message: {
+                Text("Lagrer de \(model.livePIDs.count) valgte PID-ene som et sett.")
             }
         }
     }
