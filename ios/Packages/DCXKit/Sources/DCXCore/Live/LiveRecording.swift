@@ -40,6 +40,13 @@ public struct LiveRecording: Codable, Identifiable, Hashable, Sendable {
 
     public func samples(for pid: UInt8) -> [RecordedSample] { samples.filter { $0.pid == pid } }
 
+    /// File name for the exported CSV. Default names contain a clock time ("10:21"), and `:` and `/` are not
+    /// valid in file names on every system, so such characters become `-`.
+    public var csvFileName: String {
+        let invalid = CharacterSet(charactersIn: "/\\:*?\"<>|").union(.controlCharacters).union(.newlines)
+        return name.components(separatedBy: invalid).joined(separator: "-") + ".csv"
+    }
+
     /// Long-format CSV, one row per sample: `time,pid,value`. ISO-8601 UTC time, PID as hex,
     /// value with a `.` decimal separator regardless of locale.
     public func csv() -> String {

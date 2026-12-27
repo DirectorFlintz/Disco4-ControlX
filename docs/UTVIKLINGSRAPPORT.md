@@ -12,7 +12,7 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 
 | Del | Status | Testet |
 |---|---|---|
-| iPhone-app (SwiftUI, iOS 18+) | Alle hovedvisninger virker mot innebygd simulator, også status og styring | Bygget i Xcode 27.2 og kjørt i iOS-simulatoren (iPhone 18 Pro). 66 enhetstester i DCXKit |
+| iPhone-app (SwiftUI, iOS 18+) | Alle hovedvisninger virker mot innebygd simulator, også status og styring | Bygget i Xcode 27.2 og kjørt i iOS-simulatoren (iPhone 18 Pro). 72 enhetstester i DCXKit |
 | ESP32-C6-gateway (fastvare) | Hele fastvaren bygger med ESP-IDF v6.1.1 uten advarsler | 509 sjekker i C-kjernen (clang, ASan, UBSan, `-Werror`), også policy v2 og styring. Ikke testet på maskinvare |
 | Forskningslab (Python) | Virtuell buss, simulerte ECU-er, emulator, analyse, signalsøk, fuzzing og AI | 101 tester |
 
@@ -153,10 +153,10 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 |---|---|---|
 | Python-lab | 109 tester OK | `cd lab && python3 -m unittest discover -s tests` |
 | C-kjerne (ASan/UBSan) | 509 sjekker, 0 feil | `make -C firmware/host-tests` |
-| DCXKit | 66 tester OK (54 + 12) | `cd ios/Packages/DCXKit && swift test` |
+| DCXKit | 72 tester OK (60 + 12) | `cd ios/Packages/DCXKit && swift test` |
 | iOS-app | BUILD SUCCEEDED | `xcodebuild … -scheme DiscoveryControlX` |
 | ESP32-C6-fastvare | Bygger med ESP-IDF v6.1.1, 0 advarsler med `-Wextra -Werror`. Bilbygg og benkbygg med deep sleep | `idf.py build` i `firmware/dcx-gateway` |
-| Manuell test i simulator | Oversikt, Live, Diagnose, Mekaniker, ECU-utforsker og Status og styring virker mot simulert bil. Innvendig lys ble slått på fra appen og lest tilbake. Automatisk tilgangshøyde utløste én gang da simulatorbilen parkerte etter kjøring | Skjermbilder i `docs/` |
+| Manuell test i simulator | Oversikt, Live, Diagnose, Mekaniker, ECU-utforsker og Status og styring virker mot simulert bil. Innvendig lys ble slått på fra appen og lest tilbake. Automatisk tilgangshøyde utløste én gang da simulatorbilen parkerte etter kjøring. Live-opptak: ta opp, lagre, forkaste, gi nytt navn, slette og dele som CSV. Den eksporterte filen var lik opptaket (320 målinger). Favorittsett: lagre, bruke, slette og beholde etter omstart | Skjermbilder i `docs/` |
 
 **Viktige sikkerhetstester:**
 - Policyvektorene er like i alle tre språk.

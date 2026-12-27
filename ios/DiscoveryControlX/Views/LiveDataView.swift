@@ -36,10 +36,9 @@ struct LiveDataView: View {
                     Button("Logger", systemImage: "waveform.path") { showLogs = true }
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button {
+                    Button(model.recording ? "Stopp opptak" : "Start opptak",
+                           systemImage: model.recording ? "stop.circle.fill" : "record.circle") {
                         if model.recording { stopName = ""; pendingStop = true } else { model.startRecording() }
-                    } label: {
-                        Image(systemName: model.recording ? "stop.circle.fill" : "record.circle")
                     }
                     .tint(model.recording ? .red : Theme.accent)
                     .disabled(!model.isReady)

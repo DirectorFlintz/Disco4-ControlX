@@ -5,12 +5,12 @@ import UniformTypeIdentifiers
 
 /// CSV wrapped for ShareLink. Export only — nothing here reaches the vehicle.
 struct CSVDocument: Transferable {
-    let name: String
+    let fileName: String
     let text: String
 
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .commaSeparatedText) { Data($0.text.utf8) }
-            .suggestedFileName { "\($0.name).csv" }
+            .suggestedFileName { $0.fileName }
     }
 }
 
@@ -85,8 +85,8 @@ struct RecordingDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                ShareLink(item: CSVDocument(name: recording.name, text: recording.csv()),
-                          preview: SharePreview("\(recording.name).csv")) {
+                ShareLink(item: CSVDocument(fileName: recording.csvFileName, text: recording.csv()),
+                          preview: SharePreview(recording.csvFileName)) {
                     Image(systemName: "square.and.arrow.up")
                 }
             }

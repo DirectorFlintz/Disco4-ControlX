@@ -30,6 +30,12 @@ import Testing
         #expect(lines.count == 4)  // header + 3 samples
     }
 
+    @Test func `csv file name has no characters that are invalid in file names`() {
+        #expect(recording(name: "11. des. 10:21").csvFileName == "11. des. 10-21.csv")
+        #expect(recording(name: #"Tur 27/12: a\b*?"<>|"#).csvFileName == "Tur 27-12- a-b------.csv")
+        #expect(recording(name: "Kald økt").csvFileName == "Kald økt.csv")
+    }
+
     @Test func `store round-trips a recording and lists newest first`() throws {
         let dir = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let store = LiveRecordingStore(directory: dir)
