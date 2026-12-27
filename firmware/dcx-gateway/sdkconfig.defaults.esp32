@@ -1,0 +1,7 @@
+# Classic ESP32 (WROOM-32, 4 MB): bench board only, never in a vehicle. ESP-IDF loads this file after
+# sdkconfig.defaults when the target is esp32.
+# idf.py -B build-bench-esp32 -D IDF_TARGET=esp32 -D SDKCONFIG=build-bench-esp32/sdkconfig \
+#   -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.bench" build
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_BTDM_CTRL_MODE_BLE_ONLY=y

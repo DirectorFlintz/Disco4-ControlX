@@ -44,6 +44,22 @@ OBD 4/5 ─ GND
 | Benk-jumper | 20 | Bare i benkbygg. Lav = benkpolicy |
 | Unngå | 8, 9, 15 (strapping), 12, 13 (USB), 0, 1 (32 kHz) | |
 
+## Benkkort: klassisk ESP32 (WROOM-32, 4 MB)
+
+Et vanlig ESP32-utviklingskort kan brukes på benken til å teste BLE, autentisering og HS-CAN. **Det skal aldri kobles til bilen:**
+
+- Klassisk ESP32 har en maskinvarefeil i CAN-kontrolleren. Den kan sende dominante feilbiter også i listen-only. ESP-IDF har en omvei i programvaren, men det er ikke godt nok for en bilbuss.
+- Den har bare én CAN-kontroller, så MS-CAN finnes ikke.
+- Fastvaren nekter derfor å bygge bilbygg for andre brikker enn ESP32-C6.
+
+| Signal | GPIO | Merknad |
+|---|---|---|
+| HS TX / RX | 33 / 32 | Til TXD / RXD på en 3,3 V CAN-transceiver |
+| HS STB | 25 | Høy = standby |
+| VBAT ADC | 34 (ADC1_CH6) | Samme deler som over. Kan stå åpen på benk |
+| Benk-jumper | 27 | Til GND = benkpolicy og offentlig labbnøkkel. Åpen = bilpolicy |
+| Unngå | 6–11 (flash), 0, 2, 5, 12, 15 (strapping), 1, 3 (USB-serie) | |
+
 ## Strømbudsjett (mål)
 
 | Tilstand | Mål |

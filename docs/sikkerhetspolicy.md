@@ -142,5 +142,6 @@ gjennom policyen over.
 ## Elektrisk
 
 - Aldri ESP32 direkte på CAN-ledningene: alltid transceiver, sikring og transientvern.
+- Bare ESP32-C6 kan bygges for bilen. Klassisk ESP32 kan sende dominante feilbiter i listen-only (feil i brikken), så den er bare for benk. Fastvaren stopper et bilbygg for andre brikker.
 - Permanent installasjon tas ikke i bruk før hvilestrøm, dvaleatferd og vern er målt og
   dokumentert (`hardware/benktest.md`).

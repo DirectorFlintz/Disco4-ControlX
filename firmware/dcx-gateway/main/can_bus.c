@@ -1,6 +1,8 @@
 /*
  * TWAI (CAN) driver glue for ESP32-C6, written against the ESP-IDF v6.1 on-chip TWAI API
  * (esp_twai.h / esp_twai_onchip.h). Not compiled in this repository's CI: verify on hardware.
+ *
+ * Classic ESP32 is supported for bench builds only, with HS-CAN as the single bus.
  */
 #include "can_bus.h"
 
@@ -13,6 +15,15 @@
 #include "esp_twai.h"
 #include "esp_twai_onchip.h"
 #include "sdkconfig.h"
+
+/*
+ * Vehicle builds are ESP32-C6 only; other targets are denied by default. The classic ESP32 TWAI controller has
+ * a silicon fault: it can send dominant error bits in listen-only mode (TWAI_LL_HAS_LOM_DOM_ISSUE in ESP-IDF).
+ * ESP-IDF works around it in software, which is good enough for a bench but not for a vehicle bus.
+ */
+#if !CONFIG_IDF_TARGET_ESP32C6 && !CONFIG_DCX_BENCH_BUILD
+#error "Only ESP32-C6 may be built for a vehicle. Add sdkconfig.bench for a bench build on this target."
+#endif
 
 static const char *TAG = "can";
 
@@ -27,10 +38,13 @@ typedef struct {
     volatile uint8_t state; /* 0 active, 1 warning, 2 passive, 3 bus-off */
 } bus_t;
 
-static bus_t s_bus[2] = {
+static bus_t s_bus[] = {
     {.bus = 0, .bitrate = 500000, .tx = CONFIG_DCX_HS_TX_GPIO, .rx = CONFIG_DCX_HS_RX_GPIO, .stb = CONFIG_DCX_HS_STB_GPIO},
+#if CONFIG_DCX_MS_CAN
     {.bus = 1, .bitrate = 125000, .tx = CONFIG_DCX_MS_TX_GPIO, .rx = CONFIG_DCX_MS_RX_GPIO, .stb = CONFIG_DCX_MS_STB_GPIO},
+#endif
 };
+#define BUS_COUNT ((int)(sizeof s_bus / sizeof s_bus[0]))
 static QueueHandle_t s_rx_queue;
 static dcx_mode_t s_mode = DCX_MODE_IDLE;
 
@@ -104,7 +118,7 @@ static esp_err_t bus_start(bus_t *b, bool listen_only)
 esp_err_t can_bus_init(QueueHandle_t rx_queue)
 {
     s_rx_queue = rx_queue;
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < BUS_COUNT; i++) {
         if (s_bus[i].stb < 0) continue;
         gpio_config_t io = {.pin_bit_mask = 1ULL << s_bus[i].stb, .mode = GPIO_MODE_OUTPUT};
         ESP_RETURN_ON_ERROR(gpio_config(&io), TAG, "stb gpio");
@@ -118,18 +132,18 @@ esp_err_t can_bus_set_mode(dcx_mode_t mode)
     esp_err_t err = ESP_OK;
     switch (mode) {
     case DCX_MODE_IDLE:
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < BUS_COUNT; i++) {
             bus_stop(&s_bus[i]);
             transceiver_standby(&s_bus[i], true);
         }
         break;
     case DCX_MODE_PASSIVE:
         err = bus_start(&s_bus[0], true);
-        if (err == ESP_OK) err = bus_start(&s_bus[1], true);
+        for (int i = 1; err == ESP_OK && i < BUS_COUNT; i++) err = bus_start(&s_bus[i], true);
         break;
     case DCX_MODE_DIAG_READ:
         err = bus_start(&s_bus[0], false);
-        if (err == ESP_OK) err = bus_start(&s_bus[1], true);
+        for (int i = 1; err == ESP_OK && i < BUS_COUNT; i++) err = bus_start(&s_bus[i], true);
         break;
     }
     if (err == ESP_OK) s_mode = mode;
