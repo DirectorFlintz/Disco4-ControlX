@@ -57,6 +57,17 @@ final class AppModel {
     private(set) var liveRunning = false
     @ObservationIgnored private var liveTask: Task<Void, Never>?
     private(set) var labValues: [String: Double] = [:]
+
+    // Live recording & favourites (read-only: these only store values that were already read).
+    @ObservationIgnored private let recordStore = LiveRecordingStore(
+        directory: URL.applicationSupportDirectory.appendingPathComponent("DCXRecordings", isDirectory: true))
+    private(set) var recordings: [LiveRecording] = []
+    private(set) var favorites: [FavoriteSet] = []
+    private(set) var recording = false
+    private(set) var recordCount = 0
+    @ObservationIgnored private var recordStart: Date?
+    @ObservationIgnored private var recordBuffer: [RecordedSample] = []
+
     private(set) var frames: [CANFrame] = []
     private(set) var capturing = false
     private(set) var exchanges: [DiagnosticExchange] = []
@@ -73,11 +84,14 @@ final class AppModel {
 
     static let maxFrames = 30_000
     static let maxSamples = 150
+    static let maxRecordings = 50
 
     init() {
         kind = LinkKind(rawValue: UserDefaults.standard.string(forKey: Keys.kind) ?? "") ?? .simulator
         tcpHost = UserDefaults.standard.string(forKey: Keys.host) ?? "127.0.0.1"
         status = StatusTracker(profile: signalProfile)
+        recordings = recordStore.loadAll()
+        favorites = recordStore.loadFavorites()
     }
 
     var linkState: LinkState { link?.state ?? .disconnected }
@@ -116,6 +130,7 @@ final class AppModel {
         wantsConnection = false
         watchdog?.cancel()
         watchdog = nil
+        stopRecording()
         stopLive()
         capturing = false
         link?.disconnect()
@@ -322,7 +337,98 @@ final class AppModel {
         series.append(LiveSample(time: .now, value: value))
         if series.count > Self.maxSamples { series.removeFirst(series.count - Self.maxSamples) }
         samples[pid] = series
+        if recording {
+            recordBuffer.append(RecordedSample(pid: pid, time: .now, value: value))
+            recordCount = recordBuffer.count
+        }
     }
+
+    // MARK: Recording (read-only: saves live values that were already read)
+
+    var recordingSource: String { kind == .simulator ? "simulator" : "kjøretøy" }
+
+    func startRecording() {
+        guard !recording else { return }
+        if !liveRunning { startLive() }
+        recordBuffer = []
+        recordCount = 0
+        recordStart = .now
+        recording = true
+    }
+
+    @discardableResult
+    func stopRecording(name: String? = nil) -> LiveRecording? {
+        guard recording, let start = recordStart else { return nil }
+        recording = false
+        recordStart = nil
+        guard !recordBuffer.isEmpty else { return nil }
+        let typed = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let title = typed.isEmpty ? Self.recordingDateFormatter.string(from: start) : typed
+        let rec = LiveRecording(name: title, startedAt: start, endedAt: .now, source: recordingSource,
+                                samples: recordBuffer)
+        recordBuffer = []
+        do {
+            try recordStore.save(rec)
+            recordings.insert(rec, at: 0)
+            while recordings.count > Self.maxRecordings, let last = recordings.last {
+                try? recordStore.delete(id: last.id)
+                recordings.removeLast()
+            }
+        } catch {
+            lastError = "kunne ikke lagre opptak: \(error.localizedDescription)"
+        }
+        return rec
+    }
+
+    /// Stop recording without saving (user chose to discard).
+    func cancelRecording() {
+        recording = false
+        recordStart = nil
+        recordBuffer = []
+        recordCount = 0
+    }
+
+    func deleteRecording(_ rec: LiveRecording) {
+        try? recordStore.delete(id: rec.id)
+        recordings.removeAll { $0.id == rec.id }
+    }
+
+    func renameRecording(_ rec: LiveRecording, to name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let i = recordings.firstIndex(where: { $0.id == rec.id }) else { return }
+        var copy = recordings[i]
+        copy.name = trimmed
+        recordings[i] = copy
+        try? recordStore.save(copy)
+    }
+
+    // MARK: Favourite PID sets (IIDControl-style saved value lists)
+
+    func saveFavorite(name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !livePIDs.isEmpty else { return }
+        favorites.append(FavoriteSet(name: trimmed, pids: livePIDs))
+        persistFavorites()
+    }
+
+    func applyFavorite(_ fav: FavoriteSet) { livePIDs = fav.pids }
+
+    func deleteFavorite(_ fav: FavoriteSet) {
+        favorites.removeAll { $0.id == fav.id }
+        persistFavorites()
+    }
+
+    private func persistFavorites() {
+        do { try recordStore.saveFavorites(favorites) }
+        catch { lastError = "kunne ikke lagre favoritt: \(error.localizedDescription)" }
+    }
+
+    static let recordingDateFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "d. MMM HH:mm"
+        f.locale = Locale(identifier: "nb_NO")
+        return f
+    }()
 
     /// Simulator-only research DIDs. They exist to exercise the UI and are labelled as such.
     private func readLabValues(_ engine: DiagnosticEngine) async {

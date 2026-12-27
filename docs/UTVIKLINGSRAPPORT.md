@@ -12,7 +12,7 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 
 | Del | Status | Testet |
 |---|---|---|
-| iPhone-app (SwiftUI, iOS 18+) | Alle hovedvisninger virker mot innebygd simulator, også status og styring | Bygget i Xcode 27.2 og kjørt i iOS-simulatoren (iPhone 18 Pro). 66 enhetstester i DCXKit |
+| iPhone-app (SwiftUI, iOS 18+) | Alle hovedvisninger virker mot innebygd simulator, også status og styring | Bygget i Xcode 27.2 og kjørt i iOS-simulatoren (iPhone 18 Pro). 72 enhetstester i DCXKit |
 | ESP32-C6-gateway (fastvare) | Hele fastvaren bygger med ESP-IDF v6.1.1 uten advarsler | 509 sjekker i C-kjernen (clang, ASan, UBSan, `-Werror`), også policy v2 og styring. Ikke testet på maskinvare |
 | Forskningslab (Python) | Virtuell buss, simulerte ECU-er, emulator, analyse, signalsøk, fuzzing og AI | 101 tester |
 
@@ -52,7 +52,7 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 | Visning | Innhold |
 |---|---|
 | Oversikt | Tilkoblingsstatus, VIN, nøkkeltall, siste feilkoder, simulatorbanner |
-| Live | Grafer (Swift Charts) per PID, PID-velger, «Finn støttede PID-er», verifiseringsmerke per verdi |
+| Live | Grafer (Swift Charts) per PID, PID-velger, «Finn støttede PID-er», verifiseringsmerke per verdi. Live-opptak med logger (lagret på disk), CSV-eksport via deling og favorittsett av PID-er, etter mønster fra IIDControl. Les-bare: opptak lagrer kun verdier som alt er lest |
 | Diagnose | Leser feilkoder fra alle moduler, grupperer per modul og dekoder statusbiter. Viser også kommunikasjonslogg og policy. Sletting er blokkert |
 | AI-mekaniker | Funn med bevis, neste steg, kilder og usikkerhet. Lokal kunnskapsbase og valgfri Claude-forklaring. VIN deles ikke som standard |
 | ECU-utforsker | 39 moduler, busser og policybeslutning per modul. Identifikasjon (22 F1xx) bare der policyen tillater det |
@@ -153,11 +153,11 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 |---|---|---|
 | Python-lab | 109 tester OK | `cd lab && python3 -m unittest discover -s tests` |
 | C-kjerne (ASan/UBSan) | 509 sjekker, 0 feil | `make -C firmware/host-tests` |
-| DCXKit | 66 tester OK (54 + 12) | `cd ios/Packages/DCXKit && swift test` |
+| DCXKit | 72 tester OK (60 + 12) | `cd ios/Packages/DCXKit && swift test` |
 | iOS-app | BUILD SUCCEEDED | `xcodebuild … -scheme DiscoveryControlX` |
 | ESP32-C6-fastvare | Bygger med ESP-IDF v6.1.1, 0 advarsler med `-Wextra -Werror`. Bilbygg og benkbygg med deep sleep | `idf.py build` i `firmware/dcx-gateway` |
 | Benkkort med klassisk ESP32 (WROOM-32, 4 MB) | Benkbygg flashet 27.12.2026. Starter uten krasj, CAN i listen-only uten transceiver, og annonserer som `DCX-BENCH-4296`. Macen finner tjeneste-UUID-en over BLE. Bilbygg for denne brikken stopper med feil, slik det skal | Se `firmware/README.md` |
-| Manuell test i simulator | Oversikt, Live, Diagnose, Mekaniker, ECU-utforsker og Status og styring virker mot simulert bil. Innvendig lys ble slått på fra appen og lest tilbake. Automatisk tilgangshøyde utløste én gang da simulatorbilen parkerte etter kjøring | Skjermbilder i `docs/` |
+| Manuell test i simulator | Oversikt, Live, Diagnose, Mekaniker, ECU-utforsker og Status og styring virker mot simulert bil. Innvendig lys ble slått på fra appen og lest tilbake. Automatisk tilgangshøyde utløste én gang da simulatorbilen parkerte etter kjøring. Live-opptak: ta opp, lagre, forkaste, gi nytt navn, slette og dele som CSV. Den eksporterte filen var lik opptaket (320 målinger). Favorittsett: lagre, bruke, slette og beholde etter omstart | Skjermbilder i `docs/` |
 
 **Viktige sikkerhetstester:**
 - Policyvektorene er like i alle tre språk.
@@ -251,6 +251,7 @@ IIDTool er brukt som funksjonell inspirasjon. DCX kopierer ingen protokoll eller
 |---|---|
 | Feilkoder alle systemer | Implementert. Lesing fra alle moduler som svarer. Sletting er blokkert |
 | Live data | Implementert for standard PID-er. Produsentdata er under forskning (L2-lesing) |
+| Sanntidslogging av live-data, favorittsett, e-post/CSV-eksport | Implementert som les-bare: live-opptak med logger på disk, CSV-eksport via deling, favorittsett av PID-er. Opptak lagrer kun alt-leste verdier |
 | ECU-info | Implementert (22 F1xx) bare på verifiserte adresser |
 | EAS-høyde, kalibrering og servicemodus | Bare dokumentasjon (L3/L4). Høydevalg som bilens egen bryter (hev, senk, tilgang) planlegges med policy v2 |
 | Status for dører, vinduer, lys og luftfjæring | Skjerm og signalsøk implementert. Bilsignalene må finnes med EXP-003 |
