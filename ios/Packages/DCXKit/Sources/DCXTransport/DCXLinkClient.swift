@@ -51,18 +51,18 @@ public final class DCXLinkClient: @MainActor VehicleLink {
             try await channel.open()
             state = .authenticating
             let nonce = LinkAuth.randomNonce()
-            let helloToken = expect(handshakeTimeout) { $0.messageType == .helloAck }
-            try await send(.hello, Hello(clientNonce: nonce).encoded())
-            let ack = try HelloAck(decoding: try await wait(helloToken).payload)
+            let hello = try await request(.hello, Hello(clientNonce: nonce).encoded(), reply: .helloAck,
+                                          timeout: handshakeTimeout)
+            let ack = try HelloAck(decoding: hello.payload)
             guard ack.protocolVersion == DCXLink.version else {
                 throw ChannelError.unavailable("protokollversjon \(ack.protocolVersion) støttes ikke")
             }
             capabilities = ack.capabilities
             firmware = ack.firmware
             mode = GatewayMode(rawValue: ack.mode) ?? .idle
-            let authToken = expect(handshakeTimeout) { $0.messageType == .authResult }
-            try await send(.auth, LinkAuth.mac(psk: psk, clientNonce: nonce, gatewayNonce: ack.gatewayNonce))
-            let result = try LinkPayloads.decodeAuthResult(try await wait(authToken).payload)
+            let mac = LinkAuth.mac(psk: psk, clientNonce: nonce, gatewayNonce: ack.gatewayNonce)
+            let auth = try await request(.auth, mac, reply: .authResult, timeout: handshakeTimeout)
+            let result = try LinkPayloads.decodeAuthResult(auth.payload)
             guard result.ok else { throw DiagnosticError.notAuthenticated }
             state = .ready
             logger.info("Gateway ready: \(ack.firmware, privacy: .public)")
@@ -102,16 +102,15 @@ public final class DCXLinkClient: @MainActor VehicleLink {
 
     public func setMode(_ mode: GatewayMode) async throws {
         guard state.isReady else { throw DiagnosticError.notConnected }
-        let token = expect(.seconds(2)) { $0.messageType == .modeState }
-        try await send(.modeSet, [mode.rawValue], flags: .ackRequested)
-        self.mode = try LinkPayloads.decodeModeState(try await wait(token).payload)
+        let reply = try await request(.modeSet, [mode.rawValue], flags: .ackRequested, reply: .modeState,
+                                      timeout: .seconds(2))
+        self.mode = try LinkPayloads.decodeModeState(reply.payload)
     }
 
     public func setFilters(_ filters: [LinkPayloads.Filter]) async throws {
         guard state.isReady else { throw DiagnosticError.notConnected }
-        let token = expect(.seconds(2)) { $0.messageType == .ack }
-        try await send(.filterSet, LinkPayloads.filterSet(filters), flags: .ackRequested)
-        _ = try await wait(token)
+        _ = try await request(.filterSet, LinkPayloads.filterSet(filters), flags: .ackRequested, reply: .ack,
+                              timeout: .seconds(2))
     }
 
     /// Downloads records the gateway buffered while the phone was away (spec: LOG_SYNC_*).
@@ -120,9 +119,7 @@ public final class DCXLinkClient: @MainActor VehicleLink {
         var records: [CANRecord] = []
         logSink = { records += $0 }
         defer { logSink = nil }
-        let token = expect(.seconds(60)) { $0.messageType == .logSyncDone }
-        try await send(.logSyncRequest, LinkPayloads.u32(first))
-        _ = try await wait(token)
+        _ = try await request(.logSyncRequest, LinkPayloads.u32(first), reply: .logSyncDone, timeout: .seconds(60))
         return records
     }
 
@@ -241,24 +238,32 @@ public final class DCXLinkClient: @MainActor VehicleLink {
         }
     }
 
-    // MARK: Expectations (register before send, then wait)
+    // MARK: Expectations
 
-    private func expect(_ timeout: Duration, where match: @escaping (LinkMessage) -> Bool) -> Int {
+    /// Sends a message and waits for its reply.
+    ///
+    /// The expectation is registered before the send, because the reply can arrive before the write is confirmed.
+    /// The time limit starts after the send: iOS holds back the first write while the user answers the pairing
+    /// question, and that time must not count against the gateway.
+    private func request(_ type: MessageType, _ payload: [UInt8], flags: FrameFlags = [], reply: MessageType,
+                         timeout: Duration) async throws -> LinkMessage {
         nextToken += 1
         let token = nextToken
-        expectations[token] = Expectation(match: match)
-        Task { [weak self] in
-            try? await Task.sleep(for: timeout)
-            self?.resolve(token, .failure(DiagnosticError.timeout))
+        let expectation = Expectation { $0.messageType == reply }
+        expectations[token] = expectation
+        do {
+            try await send(type, payload, flags: flags)
+        } catch {
+            expectations[token] = nil
+            throw error
         }
-        return token
-    }
-
-    private func wait(_ token: Int) async throws -> LinkMessage {
-        guard let expectation = expectations[token] else { throw DiagnosticError.timeout }
         if let result = expectation.result {
             expectations[token] = nil
             return try result.get()
+        }
+        Task { [weak self] in
+            try? await Task.sleep(for: timeout)
+            self?.resolve(token, .failure(DiagnosticError.timeout))
         }
         return try await withCheckedThrowingContinuation { expectation.continuation = $0 }
     }
