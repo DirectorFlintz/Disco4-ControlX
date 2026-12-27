@@ -120,6 +120,21 @@ static void request_connection_parameters(uint16_t conn)
     if (rc != 0) ESP_LOGW(TAG, "conn params: %d", rc);
 }
 
+/*
+ * Pair, or re-encrypt with the bond, right away. A bonded phone often encrypts the link by itself before NimBLE
+ * reports the connection (NimBLE holds back the encryption event until then). It ignores a security request on
+ * a link that is already encrypted, and the request would then time out after 30 s.
+ */
+static void start_encryption(uint16_t conn)
+{
+    struct ble_gap_conn_desc desc;
+    bool encrypted = ble_gap_conn_find(conn, &desc) == 0 && desc.sec_state.encrypted;
+    ESP_LOGI(TAG, "connected, link %s", encrypted ? "already encrypted" : "not encrypted yet");
+    if (encrypted) return;
+    int rc = ble_gap_security_initiate(conn);
+    if (rc != 0 && rc != BLE_HS_EALREADY) ESP_LOGW(TAG, "security request: %d", rc);
+}
+
 static int gap_event(struct ble_gap_event *event, void *arg)
 {
     (void)arg;
@@ -129,7 +144,7 @@ static int gap_event(struct ble_gap_event *event, void *arg)
             s_conn = event->connect.conn_handle;
             s_subscribed = false;
             request_connection_parameters(s_conn);
-            ble_gap_security_initiate(s_conn); /* pair (or re-encrypt with the bond) right away */
+            start_encryption(s_conn);
             s_ev_cb(BLE_LINK_CONNECTED, 23);
         } else {
             advertise();
