@@ -25,6 +25,35 @@ import Testing
         #expect(!channel.gateway.authenticated)
     }
 
+    /// iOS holds back the first write while the user reads the pairing question.
+    @Test func handshakeWaitsWhileTheUserPairs() async throws {
+        let channel = FaultyChannel()
+        let client = DCXLinkClient(channel: channel, psk: GatewayEmulatorCore.labPSK, kind: .gatewayBLE)
+        client.handshakeTimeout = .milliseconds(200)
+        channel.nextWrite = .delayed(.milliseconds(600))
+        try await client.connect()
+        #expect(client.state == .ready)
+    }
+
+    @Test func silentGatewayStillTimesOut() async throws {
+        let channel = FaultyChannel()
+        let client = DCXLinkClient(channel: channel, psk: GatewayEmulatorCore.labPSK, kind: .gatewayBLE)
+        client.handshakeTimeout = .milliseconds(200)
+        channel.nextWrite = .dropped
+        await #expect(throws: DiagnosticError.timeout) { try await client.connect() }
+        #expect(client.state != .ready)
+    }
+
+    @Test func failedWriteDoesNotSwallowTheNextReply() async throws {
+        let channel = FaultyChannel()
+        let client = DCXLinkClient(channel: channel, psk: GatewayEmulatorCore.labPSK, kind: .gatewayBLE)
+        try await client.connect()
+        channel.nextWrite = .failed
+        await #expect(throws: ChannelError.self) { try await client.setMode(.passive) }
+        try await client.setMode(.diagRead)
+        #expect(client.mode == .diagRead)
+    }
+
     @Test func diagnosticsThroughGatewayWithVehiclePolicy() async throws {
         let (client, _) = makeClient()
         try await client.connect()
@@ -78,6 +107,39 @@ import Testing
         #expect(Set(received.map(\.id)).isSuperset(of: [0x0A0, 0x0B4, 0x1C2]))
         let log = try await client.syncLog()
         #expect(log.count == channel.gateway.log.count)
+    }
+}
+
+/// Loopback gateway where the next write can be slow, lost or refused.
+private final class FaultyChannel: ByteChannel {
+    enum Fault { case delayed(Duration), dropped, failed }
+    var nextWrite: Fault?
+    private let inner = LoopbackGatewayChannel(realtime: false)
+
+    var isStream: Bool { inner.isStream }
+    var maxFrameLength: Int { inner.maxFrameLength }
+    var onReceive: (([UInt8]) -> Void)? {
+        get { inner.onReceive }
+        set { inner.onReceive = newValue }
+    }
+    var onClose: ((String?) -> Void)? {
+        get { inner.onClose }
+        set { inner.onClose = newValue }
+    }
+
+    func open() async throws { try await inner.open() }
+    func close() { inner.close() }
+
+    func write(_ frame: [UInt8]) async throws {
+        let fault = nextWrite
+        nextWrite = nil
+        switch fault {
+        case .delayed(let duration): try await Task.sleep(for: duration)
+        case .dropped: return
+        case .failed: throw ChannelError.closed("test")
+        case nil: break
+        }
+        try await inner.write(frame)
     }
 }
 
