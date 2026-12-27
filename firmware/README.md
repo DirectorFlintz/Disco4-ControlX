@@ -7,7 +7,8 @@ Fastvaren gjør ESP32-C6 til en BLE-gateway mellom iPhone-appen og bilens CAN-bu
 | Del | Status |
 |---|---|
 | `components/dcx_core` (protokoll, policy v1 og v2, ISO-TP, styring, gateway-tilstandsmaskin, SHA-256/HMAC) | Implementert. Testet på vertsmaskin med clang, ASan og UBSan (509 sjekker). |
-| `main/` (TWAI, NimBLE, strøm, nøkler) | Bygger med ESP-IDF v6.1.1 for esp32c6, uten advarsler med `-Wall -Wextra -Werror -Wshadow`. Bilbygg og benkbygg (med deep sleep) er kompilert. **Ikke testet på maskinvare ennå.** |
+| `main/` (TWAI, NimBLE, strøm, nøkler) | Bygger med ESP-IDF v6.1.1 for esp32c6, uten advarsler med `-Wall -Wextra -Werror -Wshadow`. Bilbygg og benkbygg (med deep sleep) er kompilert. **ESP32-C6 er ikke testet på maskinvare ennå.** |
+| Benkkort med klassisk ESP32 | Flashet 27.12.2026. Oppstart og BLE-annonsering (`DCX-BENCH-xxxx`) virker. Sammenkobling, autentisering og CAN er ikke testet. |
 | Maskinvare | Se `hardware/README.md`. Kretsen er ikke laget. |
 
 ## Sikkerhet i fastvaren
@@ -65,6 +66,23 @@ Benkbygg (bare isolert benk, aldri i bil):
 idf.py -B build-bench -D SDKCONFIG=build-bench/sdkconfig \
   -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.bench" build
 ```
+
+## Benkbygg for klassisk ESP32
+
+Bare for testing på benk med et vanlig ESP32-kort (WROOM-32, 4 MB). Pinner står i `hardware/README.md`. Bilbygg for denne brikken stopper med en feilmelding.
+
+```bash
+idf.py -B build-bench-esp32 -D IDF_TARGET=esp32 -D SDKCONFIG=build-bench-esp32/sdkconfig \
+  -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.bench" build
+idf.py -B build-bench-esp32 -p /dev/cu.usbserial-0001 -b 115200 flash monitor
+```
+
+Forskjeller fra ESP32-C6:
+
+- bare HS-CAN (`DUAL_BUS` meldes ikke til appen)
+- loggbuffer på 1024 rammer i stedet for 4096
+- ingen temperatursensor (`temp_c` = −128, ukjent)
+- logg på UART over USB-broen, 115200 baud
 
 ## Nøkkel (PSK)
 
