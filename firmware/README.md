@@ -8,7 +8,7 @@ Fastvaren gjør ESP32-C6 til en BLE-gateway mellom iPhone-appen og bilens CAN-bu
 |---|---|
 | `components/dcx_core` (protokoll, policy v1 og v2, ISO-TP, styring, gateway-tilstandsmaskin, SHA-256/HMAC) | Implementert. Testet på vertsmaskin med clang, ASan og UBSan (509 sjekker). |
 | `main/` (TWAI, NimBLE, strøm, nøkler) | Bygger med ESP-IDF v6.1.1 for esp32c6, uten advarsler med `-Wall -Wextra -Werror -Wshadow`. Bilbygg og benkbygg (med deep sleep) er kompilert. **ESP32-C6 er ikke testet på maskinvare ennå.** |
-| Benkkort med klassisk ESP32 | Flashet 27.12.2026. Oppstart og BLE-annonsering (`DCX-BENCH-xxxx`) virker. Sammenkobling, autentisering og CAN er ikke testet. |
+| Benkkort med klassisk ESP32 | Flashet 27.12.2026. Oppstart, BLE-annonsering (`DCX-BENCH-xxxx`), sammenkobling og autentisering fra iPhone virker. Uten benk-jumper blir labbnøkkelen avvist. CAN er ikke testet. |
 | Maskinvare | Se `hardware/README.md`. Kretsen er ikke laget. |
 
 ## Sikkerhet i fastvaren

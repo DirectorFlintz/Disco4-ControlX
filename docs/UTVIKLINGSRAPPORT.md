@@ -156,7 +156,7 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 | DCXKit | 72 tester OK (60 + 12) | `cd ios/Packages/DCXKit && swift test` |
 | iOS-app | BUILD SUCCEEDED | `xcodebuild … -scheme DiscoveryControlX` |
 | ESP32-C6-fastvare | Bygger med ESP-IDF v6.1.1, 0 advarsler med `-Wextra -Werror`. Bilbygg og benkbygg med deep sleep | `idf.py build` i `firmware/dcx-gateway` |
-| Benkkort med klassisk ESP32 (WROOM-32, 4 MB) | Benkbygg flashet 27.12.2026. Starter uten krasj, CAN i listen-only uten transceiver, og annonserer som `DCX-BENCH-4296`. Macen finner tjeneste-UUID-en over BLE. Bilbygg for denne brikken stopper med feil, slik det skal | Se `firmware/README.md` |
+| Benkkort med klassisk ESP32 (WROOM-32, 4 MB) | Benkbygg flashet 27.12.2026. Starter uten krasj, CAN i listen-only uten transceiver, og annonserer som `DCX-BENCH-4296`. Macen finner tjeneste-UUID-en over BLE. Appen på en iPhone 11 Pro Max (iOS 27.2.1) er sammenkoblet, kryptert og autentisert med den offentlige labbnøkkelen. Appen koblet til igjen av seg selv 8 s etter omstart av kortet, og autentiserte på nytt 1 s etter omstart av appen. Uten benk-jumper avviste kortet alle fire forsøk fra appen. Testen avdekket et tidsavbrudd i NimBLE 30 s etter ny tilkobling, fordi fastvaren ba om kryptering på en alt kryptert forbindelse. Det er rettet og kontrollert på kortet. Bilbygg for denne brikken stopper med feil, slik det skal | Se `firmware/README.md` |
 | Manuell test i simulator | Oversikt, Live, Diagnose, Mekaniker, ECU-utforsker og Status og styring virker mot simulert bil. Innvendig lys ble slått på fra appen og lest tilbake. Automatisk tilgangshøyde utløste én gang da simulatorbilen parkerte etter kjøring. Live-opptak: ta opp, lagre, forkaste, gi nytt navn, slette og dele som CSV. Den eksporterte filen var lik opptaket (320 målinger). Favorittsett: lagre, bruke, slette og beholde etter omstart | Skjermbilder i `docs/` |
 
 **Viktige sikkerhetstester:**
@@ -172,8 +172,8 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 
 **Ikke testet:**
 - fastvaren på ESP32-C6 (flash, BLE, CAN, strøm)
-- BLE-sammenkobling, autentisering og CAN på benkkortet med klassisk ESP32
-- BLE mot ekte gateway eller ELM327-adapter
+- CAN på benkkortet med klassisk ESP32
+- BLE mot ESP32-C6-gateway eller ELM327-adapter
 - TCP-emulatoren mot appen (koden finnes, men ikke kjørt i denne økten)
 - Claude API med ekte nøkkel (bare testet med falsk SDK)
 - alt mot bilen
@@ -190,7 +190,7 @@ Systemet består av tre deler. Alle tre bruker den samme protokollen og den samm
 | Hvilke PID-er støtter 306DT-ECM-en, også DPF (7A/7B/7C/8B)? | DPF-overvåking | EXP-002 |
 | Hvilken modul kringkaster CCF? | Kun dokumentasjon nå | Passiv logg + GAP-dokumentasjon |
 | Bruker bilen smartlading? | Spenningsterskler for parkering | Logg spenning over flere turer |
-| Oppfører NimBLE, TWAI og ADC seg som forventet på ekte ESP32-C6? | Koden er bare kjørt på klassisk ESP32 (oppstart og annonsering) | Flash et C6-kort og test på benk |
+| Oppfører NimBLE, TWAI og ADC seg som forventet på ekte ESP32-C6? | Koden er bare kjørt på klassisk ESP32 (oppstart, BLE og autentisering) | Flash et C6-kort og test på benk |
 | Hvilestrøm for gatewayen | Krav: ≤ 1 mA ved parkering | Mål på benk |
 | Bruker D4 2016 11-bit eller 29-bit ID-er? D3 bruker 29-bit (sannsynlig) | Avgjør hvilke kandidater som er relevante | IDE-biten i opptaket fra EXP-001 |
 | Hvilke biter viser dører, vinduer, lys, gir, parkeringsbrems og luftfjæring? Ingen offentlige D4-ID-er finnes. Søskenbiler bruker blant annet 0x337 (dører), 0x295 (turtall), 0x477 (tenning) og 0x3B9 (EPB) | Statusskjermen og forutsetningene for styring | EXP-003 med «Finn signal», som viser kandidatene som hint |
@@ -268,7 +268,7 @@ IIDTool er brukt som funksjonell inspirasjon. DCX kopierer ingen protokoll eller
 1. **Kjør EXP-002 med kommersiell adapter.** Les VIN, PID-støtte og feilkoder (bare L1). Oppdater `data/obd_pids.json`.
 2. **Kjør EXP-001 med CANable eller adapter i monitor-modus.** Dette avklarer om OBD-kontakten gir rå trafikk.
 3. **Kjør EXP-003 med gatewayen** når den er testet på benk. Finn statussignalene med «Finn signal» og bekreft dem i et nytt opptak.
-4. **Test sammenkobling og autentisering fra appen** mot benkkortet (klassisk ESP32) med en ekte iPhone. Gjenta på et ESP32-C6-kort, som er brikken for bilen.
+4. **Gjenta BLE-testen på et ESP32-C6-kort,** som er brikken for bilen. Sammenkobling og autentisering fra en ekte iPhone virker på benkkortet (klassisk ESP32).
 5. **Sett opp gatewayen på benk** mot CANable og simulator. Mål listen-only, autentisering og hvilestrøm. slcan-broen (`dcxlab bench`) er laget; mål den mot CANable på benk.
 6. **Verifiser diagnose-ID-er** med 22 F1xx. Flytt hver ID fra *Sannsynlig* til *Verifisert* i ECU-matrisen bare med lagret logg.
 7. **Produsentdata (L2):** Finn DID-er for DPF-sot og luftfjæringshøyde ved å logge IIDTool passivt, hvis du har tilgang til IIDTool.
